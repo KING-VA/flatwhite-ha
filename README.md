@@ -8,6 +8,25 @@ It's built for a desktop browser and wall tablets, and it also works on a phone.
 
 ![Flatwhite in dark mode with the Coffee backdrop](docs/hero-dark.webp)
 
+### Appliances
+
+The dishwasher with its progress ring and finish time, the car with a battery arc and range, and the vacuum, where you tap rooms on the map to clean just those.
+
+![Dishwasher, Tesla and robot vacuum cards](docs/appliances.webp)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/tesla-dark.webp" alt="Tesla card in dark mode: charging at 62%, 312 km of range, lock, climate, sentry, charge port, frunk and flash"></td>
+    <td width="50%"><img src="docs/vacuum-dark.webp" alt="Robot vacuum card in dark mode: room map, cleaning mode, suction, water and route"></td>
+  </tr>
+</table>
+
+### Lights
+
+Each light is a glass tile. A lit one glows warm, and the capsule slider sets its brightness.
+
+![Light tiles: three on and glowing, the rest off](docs/lights.webp)
+
 <details>
 <summary>The whole overview</summary>
 
