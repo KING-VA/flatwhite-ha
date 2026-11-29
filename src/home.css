@@ -71,8 +71,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .rail > *, .dock > *, .media-card > *, .rooms-card > *, .light-tile > *, .glance > *, .empty-room > *, .weather-compact > * { position: relative; z-index: 1; }
 
 /* Depth: panels are slabs that lean toward the pointer and sink when pressed. */
-.tiltable { transform: translateZ(0) scale(var(--press, 1)); }
-.tiltable.pressed { --press: .978; }
+.tiltable.pressed { transform: scale(.978); }
+/* A layer per panel only where there is a pointer to tilt towards: on phones the extra GPU memory
+   (dozens of blurred, shadowed layers) is what gets the page reloaded by iOS mid-scroll. */
+@media (hover: hover) and (pointer: fine) { .tiltable { transform: translateZ(0) scale(var(--press, 1)); } .tiltable.pressed { --press: .978; transform: translateZ(0) scale(var(--press, 1)); } }
 .dock, .rail { box-shadow: inset 0 0 0 1px var(--rim-low), inset 0 0 22px var(--thick), calc(var(--sx, 0) * 4px) calc(var(--sy, 1) * 4px + 3px) 8px -2px var(--contact), calc(var(--sx, 0) * 30px) calc(var(--sy, 1) * 30px + 26px) 60px -16px var(--drop); }
 
 /* ---------- Rail (appearance + backdrop) ---------- */
@@ -96,6 +98,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 /* ---------- Main and header ---------- */
 main { min-width: 0; width: 100%; max-width: 1480px; display: flex; flex-direction: column; container-type: inline-size; }
+/* The room dock sits at the bottom of short room pages instead of floating right under their last card. */
+.bento { margin-bottom: 30px; }
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 4px 4px 26px; }
 .date { font-size: 15px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 h1 { font-size: 40px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; margin: 0; text-wrap: balance; }
@@ -211,7 +215,8 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
 
 /* ---------- Room dock ---------- */
 .dock {
-  position: sticky; bottom: 20px; z-index: 5; align-self: center; margin-top: 30px;
+  position: sticky; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 5; align-self: center; margin-top: auto;
+  overscroll-behavior-x: contain; touch-action: pan-x pan-y;
   display: flex; gap: 4px; padding: 6px; border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
 }
 /* The dock floats over scrolling content: denser frost so cards passing underneath don't show as dark patches behind the names. */
@@ -255,7 +260,10 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
   .theme-button { width: 38px; height: 38px; }
   .swatch { width: 30px; height: 30px; }
   .lights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .dock { bottom: 12px; }
+  .dock { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); }
+  .nav-item { padding: 0 14px; }
+  /* Lighter glass on phones: fewer, cheaper blurs keep scrolling smooth and the web view alive. */
+  .light-tile, .glance, .weather-compact, .activity { -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

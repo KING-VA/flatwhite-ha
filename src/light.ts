@@ -22,6 +22,7 @@ export class Lighting {
   private release?: ReturnType<typeof setTimeout>;
   private readonly canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private scrollTimer?: ReturnType<typeof setTimeout>;
 
   constructor(private host: HTMLElement) {
     const rest = this.restPoint();
@@ -30,7 +31,7 @@ export class Lighting {
     host.addEventListener('pointermove', this.onMove, { passive: true });
     host.addEventListener('pointerleave', this.onLeave, { passive: true });
     host.addEventListener('pointerdown', this.onDown, { passive: true });
-    document.addEventListener('scroll', this.invalidate, { passive: true, capture: true });
+    document.addEventListener('scroll', this.onScroll, { passive: true, capture: true });
     window.addEventListener('resize', this.invalidate, { passive: true });
   }
 
@@ -39,7 +40,8 @@ export class Lighting {
     this.host.removeEventListener('pointermove', this.onMove);
     this.host.removeEventListener('pointerleave', this.onLeave);
     this.host.removeEventListener('pointerdown', this.onDown);
-    document.removeEventListener('scroll', this.invalidate, { capture: true });
+    document.removeEventListener('scroll', this.onScroll, { capture: true });
+    if (this.scrollTimer) clearTimeout(this.scrollTimer);
     window.removeEventListener('resize', this.invalidate);
   }
 
@@ -65,6 +67,16 @@ export class Lighting {
   }
 
   private invalidate = () => { this.dirty = true; this.kick(true); };
+
+  /**
+   * With a mouse the light tracks every scrolled frame. On touch, repainting every panel's rim and
+   * shadows during a fling is what makes phones stutter (and iOS drop the page), so re-aim once it settles.
+   */
+  private onScroll = () => {
+    if (this.canHover) { this.invalidate(); return; }
+    if (this.scrollTimer) clearTimeout(this.scrollTimer);
+    this.scrollTimer = setTimeout(() => { this.scrollTimer = undefined; this.invalidate(); }, 180);
+  };
 
   private onMove = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && this.canHover) {

@@ -280,7 +280,8 @@ export class FlatwhiteTeslaCard extends HTMLElement {
     const rangeEntity = this.e('sensor', 'battery_range');
     const range = this.num('sensor', 'battery_range');
     const unit = rangeEntity?.attributes.unit_of_measurement || 'km';
-    const charging = (this.e('sensor', 'charging')?.state ?? '').toLowerCase();
+    // Live first (however the entities are named); history only while the car isn't reporting.
+    const charging = chargeState(this.data.states, this.config.prefix) || (this.e('sensor', 'charging')?.state ?? '').toLowerCase();
     const isCharging = charging === 'charging' || charging === 'starting';
     const statusState = this.e('binary_sensor', 'status')?.state;
     const awake = statusState === 'on';
@@ -348,3 +349,33 @@ export class FlatwhiteTeslaCard extends HTMLElement {
   }
 }
 function known(state?: string) { return !!state && state !== 'unknown' && state !== 'unavailable'; }
+
+const CHARGE_STATES = ['starting', 'charging', 'stopped', 'complete', 'disconnected', 'no_power'];
+/**
+ * The car's charging state ("charging", "complete", …) from live states, or '' when unknown.
+ * Tolerant of how the integration named things: the usual sensor.<prefix>_charging, any other
+ * sensor of the car reporting a charge state (entity ids are translated when HA isn't in English),
+ * and power actually flowing into the car even while the state sensor lags or is unavailable.
+ */
+export function chargeState(states: Record<string, Entity> | undefined, prefix: string): string {
+  if (!states || !prefix) return '';
+  const norm = (v?: string) => (v ?? '').toLowerCase().replace(/\s+/g, '_');
+  let s = norm(states[`sensor.${prefix}_charging`]?.state);
+  if (!CHARGE_STATES.includes(s)) {
+    s = '';
+    for (const [id, e] of Object.entries(states)) {
+      if (!id.startsWith(`sensor.${prefix}_`)) continue;
+      const v = norm(e.state);
+      if (!CHARGE_STATES.includes(v)) continue;
+      s = v;
+      if (v === 'charging' || v === 'starting') break;
+    }
+  }
+  if (s === 'charging' || s === 'starting') return s;
+  const flowing = ['charger_power', 'charge_rate', 'charger_current', 'charge_energy_added_rate']
+    .some((k) => Number.parseFloat(states[`sensor.${prefix}_${k}`]?.state ?? '') > 0);
+  const plugged = states[`binary_sensor.${prefix}_charge_cable`]?.state === 'on' || s === 'stopped' || s === 'complete';
+  const power = Number.parseFloat(states[`sensor.${prefix}_charger_power`]?.state ?? '');
+  if ((Number.isFinite(power) && power > 0) || (flowing && plugged)) return 'charging';
+  return s;
+}
