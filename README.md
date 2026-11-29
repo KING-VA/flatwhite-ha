@@ -2,7 +2,20 @@
 
 Flatwhite is a single custom card that turns a Home Assistant panel view into a calm, glanceable home dashboard in the style of Apple's Liquid Glass: frosted panels lit by one moving light, round glass controls and capsule sliders, with real photos of your own devices.
 
-It's built for an always-on iPad in landscape and a Mac browser, and it also works on a phone.
+It's built for a desktop browser and wall tablets, and it also works on a phone.
+
+![Flatwhite in light mode with the Stone backdrop](docs/hero-light.webp)
+
+![Flatwhite in dark mode with the Coffee backdrop](docs/hero-dark.webp)
+
+<details>
+<summary>The whole overview</summary>
+
+![The full Flatwhite overview: weather, rooms, listening, coffee, TV, lights, dishwasher, car and vacuum](docs/overview.webp)
+
+</details>
+
+<sub>Screenshots use demo data. Product photos aren't included in this repo; add your own (see [Your own photos](#your-own-photos)).</sub>
 
 ## What's in it
 
