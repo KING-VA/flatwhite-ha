@@ -1,0 +1,90 @@
+:host {
+  display: block;
+  height: 100%;
+  container-type: inline-size;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+button, select { font: inherit; cursor: pointer; }
+button:disabled, select:disabled, input:disabled { cursor: default; opacity: .45; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+ha-icon { --mdc-icon-size: 18px; }
+
+.tv.dark {
+  --fg: #f3f6fc; --muted: #b0bdd0; --panel: #263951a8; --raised: #3c4c63b3; --well: #ffffff10;
+  --border: #ffffff15; --active: #d8b674; --active-fg: #302717; --focus: #b7d3ff; --warn: #ffb5a3;
+}
+
+.tv {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  padding: 22px;
+  color: var(--fg);
+  background: var(--panel);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  min-width: 0;
+}
+
+header { display: flex; align-items: center; gap: 12px; }
+.titles { flex: 1; min-width: 0; }
+h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+.status { margin: 4px 0 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.power {
+  width: 42px; height: 42px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; background: var(--well); color: var(--fg);
+  transition: background-color .2s ease, color .2s ease;
+}
+.power.active { background: var(--active); color: var(--active-fg); }
+
+.set { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 0; }
+.frame { position: relative; width: min(100%, 440px); }
+.photo { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 12px rgba(0, 0, 0, .22)); }
+.screen { position: absolute; overflow: hidden; border-radius: 2px; background: #050506; }
+.art {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  opacity: .35; filter: saturate(.6) brightness(.7);
+  transition: opacity .5s ease, filter .5s ease;
+}
+.art[hidden] { display: none; }
+.tv.on .art { opacity: 1; filter: none; }
+.caption {
+  font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (hover: hover) { .caption:hover { color: var(--fg); } }
+
+.controls { display: flex; align-items: center; gap: 10px; }
+.round {
+  width: 38px; height: 38px; flex: none; border-radius: 50%; border: 0;
+  display: grid; place-items: center; background: var(--well); color: var(--fg);
+}
+.volume { flex: 1; min-width: 0; --h: 10px; }
+.volume-label { width: 38px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+.source {
+  width: 100%; border: 0; border-radius: 14px; padding: 10px 12px;
+  background: var(--well); color: var(--fg); font-size: 13px; font-weight: 600;
+}
+.source[hidden] { display: none; }
+
+.error { margin: 0; font-size: 13px; color: var(--warn); }
+.error[hidden] { display: none; }
+
+.apps { display: flex; flex-wrap: wrap; gap: 7px; }
+.app {
+  border: 0; border-radius: 999px; padding: 8px 13px;
+  font-size: 12.5px; font-weight: 600; color: var(--fg); background: var(--well);
+  transition: background-color .2s ease, color .2s ease;
+}
+.app.selected { background: var(--active); color: var(--active-fg); }
+.apps[hidden] { display: none; }
+
+/* No TV photo: a drawn panel on a slim stand. */
+.frame.drawn { aspect-ratio: 16 / 9.4; padding: 1.2%; border-radius: 10px; background: linear-gradient(160deg, #2a2d33, #0d0e10); box-shadow: 0 18px 26px -16px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .08); margin-bottom: 14px; }
+.frame.drawn::after { content: ''; position: absolute; left: 38%; right: 38%; bottom: -12px; height: 8px; border-radius: 0 0 6px 6px; background: linear-gradient(#3a3d44, #1c1e22); }
+.frame.drawn .screen { inset: 1.2%; border-radius: 4px; }
+.photo[hidden] { display: none; }

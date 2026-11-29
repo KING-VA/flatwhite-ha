@@ -1,0 +1,23 @@
+import {FlatwhiteCoffeeCard} from './coffee';
+import {FlatwhiteHomeCard} from './home';
+import {FlatwhiteTeslaCard} from './tesla';
+import {FlatwhiteVacuumCard} from './vacuum';
+import {FlatwhiteTvCard} from './tv';
+import {FlatwhiteDishwasherCard} from './dishwasher';
+import {FlatwhiteWeatherCard} from './weather';
+if(!customElements.get('flatwhite-coffee-card'))customElements.define('flatwhite-coffee-card',FlatwhiteCoffeeCard);
+// The home card creates the Tesla card with `new`, so the element must be defined before any home card builds.
+if(!customElements.get('flatwhite-tesla-card'))customElements.define('flatwhite-tesla-card',FlatwhiteTeslaCard);
+if(!customElements.get('flatwhite-vacuum-card'))customElements.define('flatwhite-vacuum-card',FlatwhiteVacuumCard);
+if(!customElements.get('flatwhite-tv-card'))customElements.define('flatwhite-tv-card',FlatwhiteTvCard);
+if(!customElements.get('flatwhite-dishwasher-card'))customElements.define('flatwhite-dishwasher-card',FlatwhiteDishwasherCard);
+if(!customElements.get('flatwhite-weather-card'))customElements.define('flatwhite-weather-card',FlatwhiteWeatherCard);
+if(!customElements.get('flatwhite-home-card'))customElements.define('flatwhite-home-card',FlatwhiteHomeCard);
+const registry=(window as any).customCards||((window as any).customCards=[]);
+if(!registry.some((c:any)=>c.type==='flatwhite-coffee-card'))registry.push({type:'flatwhite-coffee-card',name:'La Marzocco',description:'Micra, original Mini and Mini R. Real finishes and machine controls.',preview:true});
+if(!registry.some((c:any)=>c.type==='flatwhite-tesla-card'))registry.push({type:'flatwhite-tesla-card',name:'Tesla',description:'Battery, range, charging, lock, sentry, climate and quick actions for a Tesla Fleet car.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-vacuum-card'))registry.push({type:'flatwhite-vacuum-card',name:'Robot vacuum',description:'Live map, rooms, start / pause / dock and cleaning mode for Dreame and Mova vacuums.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-tv-card'))registry.push({type:'flatwhite-tv-card',name:'TV',description:'Your TV showing today\'s Two of a Kind illustration, with power, volume, apps and sources.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-dishwasher-card'))registry.push({type:'flatwhite-dishwasher-card',name:'Dishwasher',description:'Progress, finish time, programs, options, start and stop for Home Connect dishwashers.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-weather-card'))registry.push({type:'flatwhite-weather-card',name:'Weather',description:'Now, the next hours and the week as temperature-range bars.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-home-card'))registry.push({type:'flatwhite-home-card',name:'Flatwhite Home',description:'A personal Home Assistant dashboard with rooms, lights, listening and coffee.',preview:false});

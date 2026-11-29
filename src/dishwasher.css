@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  height: 100%;
+  container-type: inline-size;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+ha-icon { --mdc-icon-size: 18px; }
+[hidden] { display: none !important; }
+
+.dishwasher.dark {
+  --fg: #f3f6fc; --muted: #b0bdd0; --panel: #263951a8; --raised: #3c4c63b3; --well: #ffffff10;
+  --border: #ffffff15; --active: #d8b674; --active-fg: #302717; --focus: #b7d3ff;
+  --primary: #f3f6fc; --primary-fg: #192536; --warn: #ffb5a3; --track: #ffffff14; --water: #8dbcf0;
+}
+
+.dishwasher {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(96px, 1fr) auto auto auto auto;
+  gap: 14px;
+  padding: 22px;
+  color: var(--fg);
+  background: var(--panel);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  min-width: 0;
+}
+
+header { display: flex; align-items: center; gap: 14px; }
+.titles { flex: 1; min-width: 0; }
+h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+.status { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--fg); }
+.detail { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.chip {
+  font-size: 12px; font-weight: 600; color: var(--muted); align-self: flex-start;
+  background: var(--well); border-radius: 999px; padding: 6px 11px; white-space: nowrap;
+}
+.chip.warn { color: var(--warn); }
+.stage { display: grid; place-items: center; min-height: 0; }
+.product { height: clamp(96px, 22cqi, 190px); width: auto; display: block; filter: drop-shadow(0 16px 14px rgba(0, 0, 0, .22)); }
+
+.ring {
+  --p: 0;
+  width: 64px; height: 64px; flex: none; border-radius: 50%; position: relative;
+  display: grid; place-items: center;
+  background: conic-gradient(var(--water) calc(var(--p) * 1%), var(--track) 0);
+  transition: background .6s ease;
+}
+.ring::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--raised); }
+.ring-icon, .ring-percent { position: relative; z-index: 1; }
+.ring-icon ha-icon { --mdc-icon-size: 26px; color: var(--muted); }
+.ring-percent { display: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ring.show-percent .ring-icon { display: none; }
+.ring.show-percent .ring-percent { display: block; }
+.dishwasher[data-state="finished"] .ring-icon ha-icon { color: var(--water); }
+
+.programs { display: flex; flex-wrap: wrap; gap: 7px; }
+.program {
+  border: 0; border-radius: 999px; padding: 8px 13px;
+  font-size: 12.5px; font-weight: 600; color: var(--fg); background: var(--well);
+  transition: background-color .2s ease, color .2s ease;
+}
+.program.selected { background: var(--active); color: var(--active-fg); }
+.program.selected:disabled { opacity: 1; }
+
+.options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; background: var(--well); border-radius: 14px; padding: 4px; }
+.option {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0;
+  border: 0; border-radius: 10px; padding: 8px 6px; font-size: 12px; font-weight: 600;
+  color: var(--muted); background: transparent; white-space: nowrap;
+}
+.option span { overflow: hidden; text-overflow: ellipsis; }
+.option.selected { background: var(--raised); color: var(--fg); }
+
+.actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.primary, .secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 0; border-radius: 16px; padding: 12px; font-weight: 650; font-size: 14px;
+}
+.primary { background: var(--primary); color: var(--primary-fg); }
+.secondary { background: var(--well); color: var(--fg); }
+.secondary.confirm { background: var(--warn); color: var(--primary-fg); }
+
+.error { margin: 0; font-size: 13px; color: var(--warn); }
+
+@container (max-width: 440px) {
+  .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.product-fallback { color: var(--muted); opacity: .5; }
+.product-fallback ha-icon { --mdc-icon-size: 88px; }
+.product[hidden], .product-fallback[hidden] { display: none; }
