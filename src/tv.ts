@@ -141,7 +141,7 @@ export class FlatwhiteTvCard extends HTMLElement {
 
     const source = el('select', 'source');
     source.setAttribute('aria-label', 'Source');
-    source.addEventListener('change', () => void this.call('select_source', { source: source.value }));
+    source.addEventListener('change', () => { if (source.value) void this.call('select_source', { source: source.value }); });
     this.nodes.source = source;
 
     this.nodes.apps = el('div', 'apps');
@@ -237,7 +237,8 @@ export class FlatwhiteTvCard extends HTMLElement {
     const signature = sources.join('|');
     if (select.dataset.sig !== signature) {
       select.dataset.sig = signature;
-      select.replaceChildren(...sources.map((s) => { const o = el('option', '', s); o.value = s; return o; }));
+      const more = el('option', '', 'More sources'); more.value = ''; more.disabled = true;
+      select.replaceChildren(more, ...sources.map((s) => { const o = el('option', '', s); o.value = s; return o; }));
     }
     select.hidden = !sources.length;
     const favourites = FAVOURITES.filter(([s]) => sources.includes(s));
@@ -260,7 +261,8 @@ export class FlatwhiteTvCard extends HTMLElement {
     }
     n.apps.hidden = !apps.length;
     fillRanges(this.root);
-    if (a.source && sources.includes(a.source)) select.value = a.source;
+    // The app chips already show a favourite that's playing; the menu is for everything else (HDMI, tuner…).
+    select.value = a.source && sources.includes(a.source) && !apps.some(([s]) => s === a.source) ? a.source : '';
     select.disabled = !on || this.busy;
   }
 }

@@ -35,7 +35,7 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .hour:first-child .htime { color: var(--fg); }
 .hglyph { color: var(--tint); }
 .hglyph ha-icon { --mdc-icon-size: 24px; }
-.rain { font-size: 10.5px; font-weight: 700; color: var(--water); min-height: 13px; }
+.rain { font-size: 11.5px; font-weight: 700; color: var(--water); min-height: 13px; }
 .htemp { font-size: 15px; font-weight: 650; }
 
 /* Days */

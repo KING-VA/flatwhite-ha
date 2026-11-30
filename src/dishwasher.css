@@ -42,7 +42,7 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 }
 .chip.warn { color: var(--warn); }
 .stage { display: grid; place-items: center; min-height: 0; }
-.product { height: clamp(96px, 22cqi, 190px); width: auto; display: block; filter: drop-shadow(0 16px 14px rgba(0, 0, 0, .22)); }
+.product { height: clamp(150px, 46cqi, 230px); width: auto; display: block; filter: drop-shadow(0 16px 14px rgba(0, 0, 0, .22)); }
 
 .ring {
   --p: 0;

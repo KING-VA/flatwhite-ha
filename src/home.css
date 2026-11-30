@@ -365,3 +365,18 @@ main > :has(+ .dock) { margin-bottom: 30px; }
  * clearer than the frosted fallback and still read as a solid slab. */
 .dock.lensed { background: color-mix(in srgb, var(--glass-strong) 72%, transparent); }
 .rail.lensed { background: color-mix(in srgb, var(--glass) 70%, transparent); }
+
+/* ---------- Polish pass ---------- */
+/* Lights fill whole rows (8 lights → 4 + 4, never 6 + an orphan 2). Narrow screens keep their own columns. */
+@container (min-width: 900px) { .lights-grid { grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); } }
+/* An off light's empty track reads as a disabled bar; keep it, but quieter. */
+.light-tile:not(.on) .brightness { opacity: .5; }
+/* Every card title the same size as the appliance cards. */
+.media-card h2 { font-size: 22px; letter-spacing: -.02em; }
+/* Listening: the track sits in the middle of the space instead of leaving a hole above the controls. */
+.media-display { margin: auto 0; }
+.album { flex-basis: 112px; height: 112px; border-radius: 24px; }
+.transport { margin: 0 0 18px; }
+/* The live strip fades out at the edge instead of chopping a capsule in half. */
+.activities { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); padding-right: 56px; }
+.room-count { font-size: 12px; }

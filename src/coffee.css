@@ -4,3 +4,8 @@
 h2:not(.wordmark){font-size:24px;font-weight:650;letter-spacing:-.025em}
 .maker:not(.logo){width:auto;height:auto;background:none;mask:none;-webkit-mask:none;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .photo[hidden]{display:none}
+
+/* Polish: a bigger machine fills the card's middle, and no label under 12px. */
+.photo{max-height:250px}
+.indicator{font-size:12px}
+.maker:not(.logo){font-size:12px}
