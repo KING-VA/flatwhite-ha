@@ -4,7 +4,7 @@ Flatwhite is a single custom card that turns a Home Assistant panel view into a 
 
 It's built for a desktop browser and wall tablets, and it also works on a phone.
 
-![Flatwhite in light mode with the Stone backdrop](docs/hero-light.webp)
+![Flatwhite in light mode with the Stone backdrop](docs/hero.webp)
 
 ### Appliances
 
@@ -21,7 +21,7 @@ Each light is a glass tile. A lit one glows warm, and the capsule slider sets it
 <details>
 <summary>The whole overview</summary>
 
-![The full Flatwhite overview: weather, rooms, listening, coffee, TV, lights, dishwasher, car and vacuum](docs/overview.webp)
+![The full Flatwhite overview: weather, rooms, listening, coffee, TV, lights, dishwasher, car and vacuum](docs/overview-full.webp)
 
 </details>
 
