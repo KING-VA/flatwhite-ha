@@ -40,6 +40,7 @@ Each light is a glass tile. A lit one glows warm, and the capsule slider sets it
 - **Dishwasher**: Home Connect (Bosch, Siemens, Neff): progress ring, finish time, programs, options, start and stop (stop asks twice).
 - **Tesla**: Tesla Fleet: battery arc with charge-limit tick, range, lock, climate, sentry, charge port, frunk, wake/flash. While the car sleeps it shows the last known values from history, marked "as of".
 - **Robot vacuum**: Dreame / Mova (dreame_vacuum): live map where you **tap rooms to clean just those**, plus mode, suction, water and route.
+- **Network**: internet up and latency (Ping), the last speed test (Speedtest.net), and your Tailscale devices: online, last seen, client updates and keys about to expire.
 - **3D printer**: Bambu Lab (ha-bambulab): the live camera while printing, progress and layers, time left, nozzle and bed temperatures, AMS filament colours, chamber light.
 
 Controls answer the moment you touch them: a light shows its new state before Home Assistant confirms it, and sliders drive the device while you drag. It also follows the system's Reduce motion, Reduce transparency and Increase contrast settings.
@@ -107,6 +108,12 @@ media:
 tesla: { prefix: my_model_3, name: Model 3 }     # entity prefix, e.g. sensor.my_model_3_battery_level
 vacuum: vacuum.my_robot
 printer: { prefix: p1s_01p00a000000000 }   # Bambu Lab entity prefix, e.g. sensor.p1s_…_print_status
+network:
+  ping: binary_sensor.1_1_1_1   # Ping integration (enable its round-trip and packet-loss sensors)
+  speedtest: speedtest          # Speedtest.net prefix: sensor.speedtest_download etc.
+  devices:                      # Tailscale integration entity prefixes
+    - { prefix: my_server, name: Server, icon: mdi:server, role: Exit node · DNS }
+    - { prefix: my_iphone, name: iPhone, icon: mdi:cellphone }
 dishwasher: sensor.dishwasher_operation_state
 placement:                     # which room page shows each appliance (all appear on the overview)
   tv: living_room
@@ -115,6 +122,7 @@ placement:                     # which room page shows each appliance (all appea
   vacuum: studio
   tesla: garage
   printer: studio
+  network: hallway
 daily: https://example.com     # optional: a site serving latest.webp + history.json for the TV screen
 tv_screen: { left: 0.8, top: 1.7, width: 98.3, height: 90.2 }   # % of tv.webp
 photos: /local/flatwhite-home/photos

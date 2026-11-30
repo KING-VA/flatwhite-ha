@@ -129,6 +129,15 @@ flatwhite-coffee-card, .media-card { min-height: 380px; }
 .bento:not(.room-page):has(> flatwhite-printer-card) > :is(flatwhite-dishwasher-card, flatwhite-tesla-card, flatwhite-vacuum-card, flatwhite-printer-card) { grid-column: span 6; }
 @container (min-width: 1360px) { .bento:not(.room-page):has(> flatwhite-printer-card) > :is(flatwhite-dishwasher-card, flatwhite-tesla-card, flatwhite-vacuum-card, flatwhite-printer-card) { grid-column: span 3; } }
 .bento.room-page > flatwhite-printer-card { grid-column: span 6; }
+/* Network: beside the lights on the overview, spanning from the Lights heading to the bottom of the tiles
+ * (the tiles stretch to meet it); a full-width strip when the overview drops to two columns. */
+.bento > flatwhite-network-card { order: 6; }
+.bento:not(.room-page):has(> flatwhite-network-card) > .lights-section { grid-column: span 8; display: flex; flex-direction: column; }
+.bento:not(.room-page):has(> flatwhite-network-card) > .lights-section > .lights-grid { flex: 1; grid-auto-rows: 1fr; }
+@container (max-width: 1060px) {
+  .bento:not(.room-page):has(> flatwhite-network-card) > .lights-section { grid-column: 1 / -1; }
+  .bento:not(.room-page) > flatwhite-network-card { grid-column: 1 / -1; }
+}
 .bento.room-page > * { grid-column: span 6; }
 .bento.room-page > .lights-section, .bento.room-page > .glances, .bento.room-page > .empty-room, .bento.room-page > :only-child { grid-column: 1 / -1; }
 .bento.room-page > .lights-section { order: 9; }
@@ -369,8 +378,8 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 
 /* Lensed glass (Chromium; see lens.ts): the backdrop is bent at the rim, so the material can be
  * clearer than the frosted fallback and still read as a solid slab. */
-.dock.lensed { background: color-mix(in srgb, var(--glass-strong) 72%, transparent); }
-.rail.lensed { background: color-mix(in srgb, var(--glass) 70%, transparent); }
+/* Same density as the frosted fallback: cards scrolling underneath must never read as shapes behind the names. */
+.dock.lensed { background: var(--glass-strong); }
 
 /* ---------- Polish pass ---------- */
 /* Lights fill whole rows (8 lights → 4 + 4, never 6 + an orphan 2). Narrow screens keep their own columns. */
