@@ -8,16 +8,9 @@ It's built for a desktop browser and wall tablets, and it also works on a phone.
 
 ### Appliances
 
-The dishwasher with its progress ring and finish time, the car with a battery arc and range, and the vacuum, where you tap rooms on the map to clean just those.
+The dishwasher with its progress ring and finish time, the car with a battery arc and range, and the vacuum, where you tap rooms on the map to clean just those. Shown here in dark mode.
 
-![Dishwasher, Tesla and robot vacuum cards](docs/appliances.webp)
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/tesla-dark.webp" alt="Tesla card in dark mode: charging at 62%, 312 km of range, lock, climate, sentry, charge port, frunk and flash"></td>
-    <td width="50%"><img src="docs/vacuum-dark.webp" alt="Robot vacuum card in dark mode: room map, cleaning mode, suction, water and route"></td>
-  </tr>
-</table>
+![Dishwasher, Tesla and robot vacuum cards in dark mode](docs/appliances.webp)
 
 ### Lights
 
@@ -95,7 +88,7 @@ To keep the photos somewhere else, set `photos: /local/your/folder` on the card.
 
 ```yaml
 type: custom:flatwhite-home-card
-name: Alex                      # greeting; defaults to your HA user's first name
+name: Fabio                     # greeting; defaults to your HA user's first name
 weather: weather.forecast_home
 coffee:
   entity: switch.my_linea_micra   # the machine's main switch
