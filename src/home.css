@@ -123,6 +123,12 @@ flatwhite-coffee-card, .media-card { min-height: 380px; }
 .bento > .lights-section { order: 6; }
 .bento > flatwhite-dishwasher-card { order: 7; } .bento > flatwhite-tesla-card { order: 8; } .bento > flatwhite-vacuum-card { order: 9; }
 .bento > .glances { order: 10; }
+/* The printer is a fourth appliance. With four, the appliance row is four across on a wide screen and
+ * two-by-two otherwise (dishwasher + car, vacuum + printer), so no card is ever left alone on a row. */
+.bento > flatwhite-printer-card { order: 9; }
+.bento:not(.room-page):has(> flatwhite-printer-card) > :is(flatwhite-dishwasher-card, flatwhite-tesla-card, flatwhite-vacuum-card, flatwhite-printer-card) { grid-column: span 6; }
+@container (min-width: 1360px) { .bento:not(.room-page):has(> flatwhite-printer-card) > :is(flatwhite-dishwasher-card, flatwhite-tesla-card, flatwhite-vacuum-card, flatwhite-printer-card) { grid-column: span 3; } }
+.bento.room-page > flatwhite-printer-card { grid-column: span 6; }
 .bento.room-page > * { grid-column: span 6; }
 .bento.room-page > .lights-section, .bento.room-page > .glances, .bento.room-page > .empty-room, .bento.room-page > :only-child { grid-column: 1 / -1; }
 .bento.room-page > .lights-section { order: 9; }
