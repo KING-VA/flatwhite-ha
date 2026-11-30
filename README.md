@@ -29,7 +29,7 @@ Each light is a glass tile. A lit one glows warm, and the capsule slider sets it
 
 ## What's in it
 
-- **Shell**: a backdrop picker (Stone, Coffee, time-of-day Sky), light and dark mode (dark is warm brown, not black), a big clock, and a bottom room bar whose selection pill slides between rooms.
+- **Shell**: a backdrop picker (Stone, Coffee, time-of-day Sky), light and dark mode (dark is warm brown, not black), a big clock, and a bottom room bar whose selection pill springs between rooms. In Chrome and Edge the bar and rail bend what's behind them at the rim, like real glass.
 - **Happening now**: a strip of live capsules that appears only when something is going on, such as lights on (with all-off), music playing (with pause), a wash running, the vacuum out, the car charging, the coffee machine on, or the TV on.
 - **Weather**: now, the next 10 hours, and the week as temperature-range bars on one shared scale.
 - **Rooms**: every room with its lights and what's happening there. Tap a room to open it, or switch all its lights with one tap.
@@ -40,6 +40,8 @@ Each light is a glass tile. A lit one glows warm, and the capsule slider sets it
 - **Dishwasher**: Home Connect (Bosch, Siemens, Neff): progress ring, finish time, programs, options, start and stop (stop asks twice).
 - **Tesla**: Tesla Fleet: battery arc with charge-limit tick, range, lock, climate, sentry, charge port, frunk, wake/flash. While the car sleeps it shows the last known values from history, marked "as of".
 - **Robot vacuum**: Dreame / Mova (dreame_vacuum): live map where you **tap rooms to clean just those**, plus mode, suction, water and route.
+
+Controls answer the moment you touch them: a light shows its new state before Home Assistant confirms it, and sliders drive the device while you drag. It also follows the system's Reduce motion, Reduce transparency and Increase contrast settings.
 
 Every card degrades gracefully: missing entities hide their card, and missing photos fall back to icons.
 
@@ -110,7 +112,7 @@ placement:                     # which room page shows each appliance (all appea
   vacuum: studio
   tesla: garage
 daily: https://example.com     # optional: a site serving latest.webp + history.json for the TV screen
-tv_screen: { left: 1.2, top: 2.2, width: 97.6, height: 89.1 }   # % of tv.webp
+tv_screen: { left: 0.8, top: 1.7, width: 98.3, height: 90.2 }   # % of tv.webp
 photos: /local/flatwhite-home/photos
 ```
 

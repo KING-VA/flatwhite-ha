@@ -205,3 +205,16 @@ h2 { letter-spacing: -.022em; }
   }
   button:active:not(:disabled) { transform: scale(.96); }
 }
+
+/* Accessibility settings (System Settings → Accessibility → Display).
+ * Reduce transparency: the glass turns frosted-solid, so text never sits on a busy backdrop.
+ * Increase contrast: near-solid panels, darker secondary text and a defined edge. */
+@media (prefers-reduced-transparency: reduce) {
+  .light, .glass.light, .signature.light { --glass: rgba(246, 242, 237, .97); --glass-strong: rgba(250, 247, 243, .98); --well: rgba(20, 26, 36, .05); }
+  .dark, .glass.dark, .signature.dark { --glass: rgba(41, 30, 24, .97); --glass-strong: rgba(48, 36, 29, .98); --well: rgba(255, 255, 255, .06); }
+  .tv, .vacuum, .dishwasher, .tesla, .weather, ha-card.coffee { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .light, .glass.light, .signature.light { --glass: rgba(255, 255, 255, .95); --glass-strong: #fff; --muted: #2a313b; --rim-low: rgba(18, 22, 29, .38); }
+  .dark, .glass.dark, .signature.dark { --glass: rgba(30, 22, 18, .96); --glass-strong: rgba(38, 28, 23, .98); --muted: #ece2d8; --rim-low: rgba(255, 255, 255, .5); }
+}

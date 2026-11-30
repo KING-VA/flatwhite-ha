@@ -1,10 +1,10 @@
-import { el, icon, connected, emitError, fillRanges, syncRange, type Hass, type Entity } from './types';
+import { el, icon, connected, emitError, fillRanges, syncRange, throttle, type Hass, type Entity } from './types';
 import css from './tv.css' with { type: 'text' };
 import glass from './glass.css' with { type: 'text' };
 import { photo as photoUrl, hasPhoto } from './photos';
 
 /** Where the screen sits inside tv.webp, in % of the photo. Set `screen` to match your own photo. */
-export const DEFAULT_SCREEN = { left: 1.207, top: 2.235, width: 97.586, height: 89.106 };
+export const DEFAULT_SCREEN = { left: 0.833, top: 1.689, width: 98.333, height: 90.203 };
 
 /**
  * TV card: the user's TV, with a daily illustration on its screen
@@ -36,7 +36,7 @@ export class FlatwhiteTvCard extends HTMLElement {
   private nodes: Record<string, HTMLElement> = {};
   private busy = false;
   private dailyDay = '';
-  private volumeTimer?: ReturnType<typeof setTimeout>;
+  private setVolume = throttle((v) => void this.call('volume_set', { volume_level: v / 100 }));
 
   static get observedAttributes() { return ['appearance']; }
   attributeChangedCallback() { this.applyAppearance(); }
@@ -50,7 +50,6 @@ export class FlatwhiteTvCard extends HTMLElement {
   set hass(value: Hass) { this.data = value; this.update(); }
   get hass() { return this.data as Hass; }
   connectedCallback() { this.build(); this.update(); }
-  disconnectedCallback() { if (this.volumeTimer) clearTimeout(this.volumeTimer); }
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 12, rows: 5, min_columns: 6, min_rows: 4 }; }
 
@@ -130,9 +129,9 @@ export class FlatwhiteTvCard extends HTMLElement {
     volume.addEventListener('input', () => {
       this.nodes.volumeLabel.textContent = `${volume.value}%`;
       syncRange(volume);
-      if (this.volumeTimer) clearTimeout(this.volumeTimer);
-      this.volumeTimer = setTimeout(() => void this.call('volume_set', { volume_level: Number(volume.value) / 100 }), 250);
+      this.setVolume(Number(volume.value));
     });
+    volume.addEventListener('change', () => this.setVolume(Number(volume.value), true));
     this.nodes.volume = volume;
     this.nodes.volumeLabel = el('span', 'volume-label');
     this.nodes.play = el('button', 'round');
@@ -220,8 +219,9 @@ export class FlatwhiteTvCard extends HTMLElement {
 
     const volume = Math.round(Number(a.volume_level ?? 0) * 100);
     const input = n.volume as HTMLInputElement;
-    if (this.root.activeElement !== input) input.value = String(volume);
-    n.volumeLabel.textContent = `${this.root.activeElement === input ? input.value : volume}%`;
+    const dragging = this.root.activeElement === input || input.matches(':active');
+    if (!dragging) input.value = String(volume);
+    n.volumeLabel.textContent = `${dragging ? input.value : volume}%`;
     input.disabled = !on || !connected(this.data);
     const muted = !!a.is_volume_muted;
     n.mute.replaceChildren(icon(muted ? 'mdi:volume-off' : 'mdi:volume-high'));

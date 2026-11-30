@@ -211,9 +211,14 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
 
 /* ---------- Room dock ---------- */
 .dock {
-  position: sticky; bottom: 20px; z-index: 5; align-self: center; margin-top: 30px;
+  position: sticky; bottom: 28px; z-index: 5; align-self: center; margin-top: 30px;
   display: flex; gap: 4px; padding: 6px; border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
 }
+/* Short pages (a room with one or two cards): the page column fills the screen and the dock sits at its foot,
+ * so it stays at the bottom everywhere instead of riding up under the last card. */
+main { align-self: stretch; }
+main > .dock { margin-top: auto; }
+main > :has(+ .dock) { margin-bottom: 30px; }
 /* The dock floats over scrolling content: denser frost so cards passing underneath don't show as dark patches behind the names. */
 .dock { background: var(--glass-strong); -webkit-backdrop-filter: blur(40px) saturate(160%); backdrop-filter: blur(40px) saturate(160%); }
 .dock::-webkit-scrollbar { display: none; }
@@ -255,7 +260,7 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
   .theme-button { width: 38px; height: 38px; }
   .swatch { width: 30px; height: 30px; }
   .lights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .dock { bottom: 12px; }
+  .dock { bottom: 16px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -351,3 +356,12 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
 .bento > .rooms-card { height: 0; min-height: 100%; }
 .rooms-list { min-height: 0; }
 @container (max-width: 680px) { .bento > .rooms-card { height: auto; min-height: 0; } }
+
+@media (prefers-reduced-transparency: reduce) {
+  .rail, .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Lensed glass (Chromium; see lens.ts): the backdrop is bent at the rim, so the material can be
+ * clearer than the frosted fallback and still read as a solid slab. */
+.dock.lensed { background: color-mix(in srgb, var(--glass-strong) 72%, transparent); }
+.rail.lensed { background: color-mix(in srgb, var(--glass) 70%, transparent); }
