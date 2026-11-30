@@ -1,5 +1,5 @@
 /*
- * Flatwhite Liquid Glass — shared material, appended after every card's own CSS.
+ * Flatwhite Liquid Glass: the shared material, appended after every card's own CSS.
  * Glass is a lens over the backdrop: blur + saturation, a faint body tint,
  * and a specular rim that is brightest where the light comes from (top-left).
  */

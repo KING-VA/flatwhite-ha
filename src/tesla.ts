@@ -50,8 +50,8 @@ export class FlatwhiteTeslaCard extends HTMLElement {
 
   private eid(domain: string, suffix: string) { return `${domain}.${this.config.prefix}_${suffix}`; }
   /**
-   * Live state, or — while the car sleeps and Home Assistant only knows "unknown" — the last
-   * real value from history. Anything served from history marks the card as stale.
+   * Live state. While the car sleeps and Home Assistant only knows "unknown", the last
+   * real value from history instead. Anything served from history marks the card as stale.
    */
   private e(domain: string, suffix: string): Entity | undefined {
     const id = this.eid(domain, suffix);

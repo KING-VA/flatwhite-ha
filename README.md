@@ -1,12 +1,10 @@
-# Flatwhite — a Liquid Glass dashboard for Home Assistant
+# Flatwhite: a Liquid Glass dashboard for Home Assistant
 
 Flatwhite is a single custom card that turns a Home Assistant panel view into a calm, glanceable home dashboard in the style of Apple's Liquid Glass: frosted panels lit by one moving light, round glass controls and capsule sliders, with real photos of your own devices.
 
 It's built for a desktop browser and wall tablets, and it also works on a phone.
 
 ![Flatwhite in light mode with the Stone backdrop](docs/hero-light.webp)
-
-![Flatwhite in dark mode with the Coffee backdrop](docs/hero-dark.webp)
 
 ### Appliances
 
