@@ -1,5 +1,5 @@
 {
-  "name": "ha-dashboard",
+  "name": "flatwhite-ha",
   "version": "1.0.0",
   "description": "Flatwhite: a Liquid Glass dashboard for Home Assistant.",
   "private": true,
