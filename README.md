@@ -1,27 +1,34 @@
-# Flatwhite: a Liquid Glass dashboard for Home Assistant
+<p align="center">
+  <img src="docs/banner.webp" alt="Flatwhite: a calm, Liquid Glass dashboard for Home Assistant" width="100%" />
+</p>
 
-Flatwhite is a single custom card that turns a Home Assistant panel view into a calm, glanceable home dashboard in the style of Apple's Liquid Glass: frosted panels lit by one moving light, round glass controls and capsule sliders, with real photos of your own devices.
+<h1 align="center">Flatwhite</h1>
 
-It's built for a desktop browser and wall tablets, and it also works on a phone.
+<p align="center">
+  A calm, glanceable dashboard for Home Assistant in the style of Apple's Liquid Glass.<br />
+  Frosted panels lit by one moving light, round glass controls, and real photos of your own devices.
+</p>
 
-![Flatwhite in light mode with the Stone backdrop](docs/hero.webp)
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/flatwhiteflow/flatwhite-ha?style=for-the-badge&color=b9814a&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Home%20Assistant-dashboard-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white" alt="Home Assistant dashboard">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/flatwhiteflow/flatwhite-ha?style=for-the-badge&color=6b5b4e" alt="MIT license"></a>
+</p>
 
-### Appliances
-
-The dishwasher with its progress ring and finish time, the car with a battery arc and range, and the vacuum, where you tap rooms on the map to clean just those. Shown here in dark mode.
-
-![Dishwasher, Tesla and robot vacuum cards in dark mode](docs/appliances.webp)
-
-### Lights
-
-Each light is a glass tile. A lit one glows warm, and the capsule slider sets its brightness.
-
-![Light tiles: three on and glowing, the rest off](docs/lights.webp)
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/dark.webp" alt="Flatwhite in dark mode: warm espresso brown"><br /><sub>Dark mode is warm espresso, not black</sub></td>
+    <td width="50%" align="center"><img src="docs/room.webp" alt="The Living room page in light mode: listening, TV and its lights"><br /><sub>Every room gets its own page</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/appliances.webp" alt="Dishwasher, Tesla, robot vacuum and 3D printer cards"><br /><sub>Dishwasher, car, robot vacuum and 3D printer</sub></td>
+  </tr>
+</table>
 
 <details>
 <summary>The whole overview</summary>
 
-![The full Flatwhite overview: weather, rooms, listening, coffee, TV, lights, dishwasher, car and vacuum](docs/overview-full.webp)
+![The full Flatwhite overview](docs/overview-full.webp)
 
 </details>
 
@@ -29,23 +36,28 @@ Each light is a glass tile. A lit one glows warm, and the capsule slider sets it
 
 ## What's in it
 
-- **Shell**: a backdrop picker (Stone, Coffee, time-of-day Sky), light and dark mode (dark is warm brown, not black), a big clock, and a bottom room bar whose selection pill springs between rooms. In Chrome and Edge the bar and rail bend what's behind them at the rim, like real glass.
-- **Happening now**: a strip of live capsules that appears only when something is going on, such as lights on (with all-off), music playing (with pause), a wash running, the vacuum out, the car charging, the coffee machine on, or the TV on.
-- **Weather**: now, the next 10 hours, and the week as temperature-range bars on one shared scale.
-- **Rooms**: every room with its lights and what's happening there. Tap a room to open it, or switch all its lights with one tap.
+**Around the house**
+- **Happening now**: live capsules that only appear when something is going on: lights on, music playing, a wash running, the car charging, a print running, a door left open.
+- **Weather**: now, the next hours, and the week as temperature-range bars on one shared scale.
+- **Rooms**: every room with what's happening there. Tap to open it, or switch all its lights at once.
+- **Lights**: a glass tile per light that glows when it's on, with a capsule brightness slider and an optional door sensor (for wardrobes and cupboards).
 - **Listening**: speaker picker with product photos, artwork, transport and volume.
-- **Lights**: a tile per light with a glowing toggle and a capsule brightness slider.
-- **Coffee**: La Marzocco Linea Micra / Mini / Mini R (lamarzocco integration): power, coffee temperature, steam level and boiler status.
-- **TV**: power, volume, favourite apps and sources. Its screen shows a daily illustration from a site of your choice (see `daily` below).
-- **Dishwasher**: Home Connect (Bosch, Siemens, Neff): progress ring, finish time, programs, options, start and stop (stop asks twice).
-- **Tesla**: Tesla Fleet: battery arc with charge-limit tick, range, lock, climate, sentry, charge port, frunk, wake/flash. While the car sleeps it shows the last known values from history, marked "as of".
-- **Robot vacuum**: Dreame / Mova (dreame_vacuum): live map where you **tap rooms to clean just those**, plus mode, suction, water and route.
-- **Network**: internet up and latency (Ping), the last speed test with a Run test button (Speedtest.net), ad blocking stats with an on/off switch and Pause 5 min (TechnitiumDNS), and your Tailscale devices: online, last seen, client updates and keys about to expire.
-- **3D printer**: Bambu Lab (ha-bambulab): the live camera while printing, progress and layers, time left, nozzle and bed temperatures, AMS filament colours, chamber light.
+- **TV**: power, volume, favourite apps and sources, with a daily illustration on its screen.
+- **Coffee**: La Marzocco Linea Micra / Mini / Mini R: power, temperature, steam and boilers.
 
-Controls answer the moment you touch them: a light shows its new state before Home Assistant confirms it, and sliders drive the device while you drag. It also follows the system's Reduce motion, Reduce transparency and Increase contrast settings.
+**Appliances**
+- **Dishwasher** (Home Connect): progress ring, finish time, programs and options.
+- **Tesla** (Tesla Fleet): battery arc, range, lock, climate, sentry, frunk. While the car sleeps it shows the last known values instead of "unknown".
+- **Robot vacuum** (Dreame / Mova): live map where you **tap rooms to clean just those**, plus suction, water and route.
+- **3D printer** (Bambu Lab): live camera while printing, progress and layers, temperatures and AMS filament colours.
 
-Every card degrades gracefully: missing entities hide their card, and missing photos fall back to icons.
+**Network**
+- Internet status and latency, the last speed test with a **Run test** button, Technitium ad blocking with **Pause 5 min**, and your Tailscale devices.
+
+**How it feels**
+- Controls answer the moment you touch them, and sliders drive the device while you drag.
+- Light and dark mode, three backdrops, and a room bar whose pill springs between rooms (in Chrome and Edge it bends what's behind it like real glass).
+- Follows Reduce motion, Reduce transparency and Increase contrast. Missing entities hide their card; missing photos fall back to icons.
 
 ## Install
 
@@ -102,6 +114,7 @@ rooms:
   - { id: kitchen, name: Kitchen, icon: mdi:countertop-outline }
 lights:
   - { entity: light.sofa_lamp, name: Sofa lamp, room: living_room, icon: mdi:floor-lamp-outline }
+  - { entity: light.wardrobe, name: Wardrobe, room: hallway, door: binary_sensor.wardrobe_door }   # optional door sensor on the tile
 media:
   - { entity: media_player.sonos_one, name: Sonos One, room: living_room }
   - { entity: media_player.tv, name: TV, room: living_room }
@@ -138,6 +151,10 @@ bun run build   # dist/flatwhite-home.js
 ```
 
 Everything is plain web components with shadow DOM. There's no framework, and the only runtime dependency is Home Assistant itself. The shared glass material lives in `src/glass.css`, and the moving light in `src/light.ts`.
+
+## Support
+
+Flatwhite is free and made in my spare time. If it made your home a little nicer, you can [buy me a flat white](https://buymeacoffee.com/flatwhiteflow). Bug reports and ideas are just as welcome in [Issues](../../issues).
 
 ## License
 
