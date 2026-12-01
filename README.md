@@ -21,7 +21,7 @@
     <td width="50%" align="center"><img src="docs/room.webp" alt="The Living room page in light mode: listening, TV and its lights"><br /><sub>Every room gets its own page</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/appliances.webp" alt="Dishwasher, Tesla, robot vacuum and 3D printer cards"><br /><sub>Dishwasher, car, robot vacuum and 3D printer</sub></td>
+    <td colspan="2" align="center"><img src="docs/appliances-row.webp" alt="Dishwasher, Tesla, robot vacuum and 3D printer cards"><br /><sub>Dishwasher, car, robot vacuum and 3D printer</sub></td>
   </tr>
 </table>
 
