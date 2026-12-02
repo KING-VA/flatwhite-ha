@@ -29,5 +29,9 @@ views:
         tesla: { prefix: my_model_3, name: Model 3 }
         vacuum: vacuum.my_robot
         dishwasher: sensor.dishwasher_operation_state
+        cameras:                       # shown as a card on Home and in each camera's room
+          - { entity: camera.front_door, name: Front Door, room: front_yard, motion: binary_sensor.front_door_motion }
+          - { entity: camera.garage, name: Garage, room: garage }
+        camera_refresh: 10             # snapshot refresh, seconds
         placement: { tv: living_room, dishwasher: kitchen, vacuum: studio, tesla: garage }
         # daily: https://example.com   # optional: serves latest.webp + history.json for the TV screen

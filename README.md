@@ -32,11 +32,12 @@
 
 </details>
 
-<sub>Screenshots use demo data. Product photos aren't included in this repo; add your own (see [Your own photos](#your-own-photos)).</sub>
+<sub>Screenshots use demo data. Product photos aren't included in this repo; add your own (see ).</sub>
 
 ## What's in it
 
 **Around the house**
+
 - **Happening now**: live capsules that only appear when something is going on: lights on, music playing, a wash running, the car charging, a print running, a door left open.
 - **Weather**: now, the next hours, and the week as temperature-range bars on one shared scale.
 - **Rooms**: every room with what's happening there. Tap to open it, or switch all its lights at once.
@@ -45,15 +46,18 @@
 - **TV**: power, volume, favourite apps and sources, with a daily illustration on its screen.
 
 **Appliances**
+
 - **Dishwasher** (Home Connect): progress ring, finish time, programs and options.
 - **Tesla** (Tesla Fleet): battery arc, range, lock, climate, sentry, frunk. While the car sleeps it shows the last known values instead of "unknown".
 - **Robot vacuum** (Dreame / Mova): live map where you **tap rooms to clean just those**, plus suction, water and route.
 - **3D printer** (Bambu Lab): live camera while printing, progress and layers, temperatures and AMS filament colours.
 
 **Network**
+
 - Internet status and latency, the last speed test with a **Run test** button, Technitium ad blocking with **Pause 5 min**, and your Tailscale devices.
 
 **How it feels**
+
 - Controls answer the moment you touch them, and sliders drive the device while you drag.
 - Light and dark mode, three backdrops, and a room bar whose pill springs between rooms (in Chrome and Edge it bends what's behind it like real glass).
 - Follows Reduce motion, Reduce transparency and Increase contrast. Missing entities hide their card; missing photos fall back to icons.
@@ -68,13 +72,11 @@
    ```
 
    Or download `flatwhite-home.js` from the latest [release](../../releases).
-
 2. Copy `dist/flatwhite-home.js` to your Home Assistant config folder at `www/flatwhite-home/flatwhite-home.js`.
-
 3. Add it as a dashboard resource (**Settings → Dashboards → ⋮ → Resources**):
+
    - URL: `/local/flatwhite-home/flatwhite-home.js`
    - Type: JavaScript module
-
 4. Create a dashboard with a single **panel** view containing the card. See [`dashboard.example.yaml`](dashboard.example.yaml) for a full example.
 
 ## Your own photos
@@ -87,14 +89,14 @@ config/www/flatwhite-home/photos/
 
 and the cards pick them up. Transparent PNG or WebP cut-outs look best. Any file you don't add is simply skipped.
 
-| File | Used by |
-| --- | --- |
-| `car.webp` | Tesla card |
-| `vacuum.webp` | Robot vacuum card (small, top right) |
-| `dishwasher.webp` | Dishwasher card |
-| `printer.webp` | 3D printer card (shown when it isn't printing) |
-| `tv.webp` | TV card; also set `tv_screen` so the daily picture lands on its screen |
-| `homepod-mini.webp`, `sonos-one.webp`, `speaker.webp` | Speaker picker |
+| File                                                        | Used by                                                                  |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `car.webp`                                                | Tesla card                                                               |
+| `vacuum.webp`                                             | Robot vacuum card (small, top right)                                     |
+| `dishwasher.webp`                                         | Dishwasher card                                                          |
+| `printer.webp`                                            | 3D printer card (shown when it isn't printing)                           |
+| `tv.webp`                                                 | TV card; also set `tv_screen` so the daily picture lands on its screen |
+| `homepod-mini.webp`, `sonos-one.webp`, `speaker.webp` | Speaker picker                                                           |
 
 To keep the photos somewhere else, set `photos: /local/your/folder` on the card.
 
