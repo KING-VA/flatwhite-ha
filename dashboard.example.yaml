@@ -9,10 +9,6 @@ views:
     cards:
       - type: custom:flatwhite-home-card
         weather: weather.forecast_home
-        coffee:
-          entity: switch.my_linea_micra
-          model: auto          # micra | mini | mini-r | auto
-          finish: cream        # matches coffee-<model>-<finish>.webp
         rooms:
           - { id: living_room, name: Living room, icon: mdi:sofa-outline }
           - { id: kitchen, name: Kitchen, icon: mdi:countertop-outline }
@@ -33,5 +29,5 @@ views:
         tesla: { prefix: my_model_3, name: Model 3 }
         vacuum: vacuum.my_robot
         dishwasher: sensor.dishwasher_operation_state
-        placement: { tv: living_room, coffee: kitchen, dishwasher: kitchen, vacuum: studio, tesla: garage }
+        placement: { tv: living_room, dishwasher: kitchen, vacuum: studio, tesla: garage }
         # daily: https://example.com   # optional: serves latest.webp + history.json for the TV screen

@@ -43,7 +43,6 @@
 - **Lights**: a glass tile per light that glows when it's on, with a capsule brightness slider and an optional door sensor (for wardrobes and cupboards).
 - **Listening**: speaker picker with product photos, artwork, transport and volume.
 - **TV**: power, volume, favourite apps and sources, with a daily illustration on its screen.
-- **Coffee**: La Marzocco Linea Micra / Mini / Mini R: power, temperature, steam and boilers.
 
 **Appliances**
 - **Dishwasher** (Home Connect): progress ring, finish time, programs and options.
@@ -96,8 +95,6 @@ and the cards pick them up. Transparent PNG or WebP cut-outs look best. Any file
 | `printer.webp` | 3D printer card (shown when it isn't printing) |
 | `tv.webp` | TV card; also set `tv_screen` so the daily picture lands on its screen |
 | `homepod-mini.webp`, `sonos-one.webp`, `speaker.webp` | Speaker picker |
-| `coffee-<model>-<finish>.webp` | Coffee card, e.g. `coffee-micra-cream.webp` (models `micra`, `mini`, `mini-r`) |
-| `wordmark-<model>.svg`, `la-marzocco.svg` | Optional logos on the coffee card (used as masks, so any single-colour SVG works) |
 
 To keep the photos somewhere else, set `photos: /local/your/folder` on the card.
 
@@ -107,8 +104,6 @@ To keep the photos somewhere else, set `photos: /local/your/folder` on the card.
 type: custom:flatwhite-home-card
 name: Fabio                     # greeting; defaults to your HA user's first name
 weather: weather.forecast_home
-coffee:
-  entity: switch.my_linea_micra   # the machine's main switch
 rooms:
   - { id: living_room, name: Living room, icon: mdi:sofa-outline }
   - { id: kitchen, name: Kitchen, icon: mdi:countertop-outline }
@@ -131,7 +126,6 @@ network:
 dishwasher: sensor.dishwasher_operation_state
 placement:                     # which room page shows each appliance (all appear on the overview)
   tv: living_room
-  coffee: kitchen
   dishwasher: kitchen
   vacuum: studio
   tesla: garage
@@ -151,10 +145,6 @@ bun run build   # dist/flatwhite-home.js
 ```
 
 Everything is plain web components with shadow DOM. There's no framework, and the only runtime dependency is Home Assistant itself. The shared glass material lives in `src/glass.css`, and the moving light in `src/light.ts`.
-
-## Support
-
-Flatwhite is free and made in my spare time. If it made your home a little nicer, you can [buy me a flat white](https://buymeacoffee.com/flatwhiteflow). Bug reports and ideas are just as welcome in [Issues](../../issues).
 
 ## License
 

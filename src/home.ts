@@ -1,140 +1,1752 @@
-import { lens } from './lens';
-import {FlatwhiteCoffeeCard,type CoffeeConfig} from './coffee';
-import {FlatwhiteTeslaCard,type TeslaConfig} from './tesla';
-import {FlatwhiteVacuumCard} from './vacuum';
-import {FlatwhiteTvCard} from './tv';
-import {FlatwhiteDishwasherCard} from './dishwasher';
-import {FlatwhitePrinterCard} from './printer';
-import {FlatwhiteNetworkCard,type NetworkConfig} from './network';
-import {el,icon,button,moreInfo,readable,connected,loadPrefs,savePrefs,fillRanges,syncRange,throttle,type Hass,type Entity} from './types';
-import css from './home.css' with {type:'text'};
-import glass from './glass.css' with {type:'text'};
-import {Lighting} from './light';
-import {FlatwhiteWeatherCard} from './weather';
-import {photo as photoUrl,bindPhoto,setPhotoBase} from './photos';
+import { lens } from "./lens";
+import { FlatwhiteTeslaCard, type TeslaConfig } from "./tesla";
+import {FlatwhiteCameraCard,type CameraItem} from './camera';
+import { FlatwhiteVacuumCard } from "./vacuum";
+import { FlatwhiteTvCard } from "./tv";
+import { FlatwhiteDishwasherCard } from "./dishwasher";
+import { FlatwhitePrinterCard } from "./printer";
+import { FlatwhiteNetworkCard, type NetworkConfig } from "./network";
+import {
+  el,
+  icon,
+  button,
+  moreInfo,
+  readable,
+  connected,
+  loadPrefs,
+  savePrefs,
+  fillRanges,
+  syncRange,
+  throttle,
+  type Hass,
+  type Entity,
+} from "./types";
+import css from "./home.css" with { type: "text" };
+import glass from "./glass.css" with { type: "text" };
+import { Lighting } from "./light";
+import { FlatwhiteWeatherCard } from "./weather";
+import { photo as photoUrl, bindPhoto, setPhotoBase } from "./photos";
 /** Photo file and fallback icon for a speaker: homepod-mini.webp, sonos-one.webp, tv.webp, else speaker.webp. */
-function speakerKind(m:{entity:string;name:string}){const k=(m.entity+' '+m.name).toLowerCase();return k.includes('homepod')?{file:'homepod-mini.webp',glyph:'mdi:speaker'}:k.includes('sonos')?{file:'sonos-one.webp',glyph:'mdi:speaker'}:/(^|[^a-z])tv([^a-z]|$)/.test(k)?{file:'tv.webp',glyph:'mdi:television'}:{file:'speaker.webp',glyph:'mdi:speaker'};}
-const ROOM_TINTS=['#ff9f0a','#30d158','#bf5af2','#0a84ff','#64d2ff','#ff6482','#5e5ce6','#8e8e93'];
-const BACKDROPS:[string,string][]=[['stone','Stone'],['coffee','Coffee'],['sky','Time of day']];
+function speakerKind(m: { entity: string; name: string }) {
+  const k = (m.entity + " " + m.name).toLowerCase();
+  return k.includes("homepod")
+    ? { file: "homepod-mini.webp", glyph: "mdi:speaker" }
+    : k.includes("sonos")
+      ? { file: "sonos-one.webp", glyph: "mdi:speaker" }
+      : /(^|[^a-z])tv([^a-z]|$)/.test(k)
+        ? { file: "tv.webp", glyph: "mdi:television" }
+        : { file: "speaker.webp", glyph: "mdi:speaker" };
+}
+const ROOM_TINTS = [
+  "#ff9f0a",
+  "#30d158",
+  "#bf5af2",
+  "#0a84ff",
+  "#64d2ff",
+  "#ff6482",
+  "#5e5ce6",
+  "#8e8e93",
+];
+const BACKDROPS: [string, string][] = [
+  ["stone", "Stone"],
+  ["coffee", "Coffee"],
+  ["sky", "Time of day"],
+];
 /** Four-colour sky for the hour: night, dawn, day, dusk. */
-function skyFor(hour:number){if(hour>=21||hour<5)return ['#0c1030','#3a2a7a','#14407a','#5a2a6e','#07091c'];if(hour<8)return ['#ffb49a','#c8a6ff','#8fc6ff','#ffd8a8','#e9b8c8'];if(hour<17)return ['#5fb0ff','#a6ecff','#b7a0ff','#ffd2e2','#8fbff5'];return ['#6a45ff','#d04fd8','#ff7d98','#2f6df2','#7b4fe0'];}
-interface Room {id:string;name:string;icon:string;}
-interface Light {entity:string;name:string;room:string;icon?:string;door?:string;}
-interface HomeConfig {type?:string;placement?:Partial<Record<'tv'|'coffee'|'dishwasher'|'vacuum'|'tesla'|'printer'|'network',string>>;printer?:{prefix:string;name?:string};network?:NetworkConfig;name?:string;photos?:string;daily?:string;tv_screen?:{left:number;top:number;width:number;height:number};weather?:string;coffee?:CoffeeConfig;rooms?:Room[];lights?:Light[];media?:{entity:string;name:string;room:string}[];tesla?:TeslaConfig;tv?:string;vacuum?:string;dishwasher?:string;dishwasher_progress?:string;car_battery?:string;car_charging?:string;}
-interface LightTile {element:HTMLElement;config:Light;state:HTMLElement;toggle:HTMLButtonElement;range?:HTMLInputElement;level?:HTMLElement;door?:HTMLElement;}
+function skyFor(hour: number) {
+  if (hour >= 21 || hour < 5)
+    return ["#0c1030", "#3a2a7a", "#14407a", "#5a2a6e", "#07091c"];
+  if (hour < 8) return ["#ffb49a", "#c8a6ff", "#8fc6ff", "#ffd8a8", "#e9b8c8"];
+  if (hour < 17) return ["#5fb0ff", "#a6ecff", "#b7a0ff", "#ffd2e2", "#8fbff5"];
+  return ["#6a45ff", "#d04fd8", "#ff7d98", "#2f6df2", "#7b4fe0"];
+}
+interface Room {
+  id: string;
+  name: string;
+  icon: string;
+}
+interface Light {
+  entity: string;
+  name: string;
+  room: string;
+  icon?: string;
+  door?: string;
+}
+type Placeable='tv'|'dishwasher'|'vacuum'|'printer'|'tesla'|'network'|'cameras';
+interface HomeConfig {
+  type?: string;
+  placement?: Partial<
+    Record<
+      | "tv"
+      | "cameras"
+      | "dishwasher"
+      | "vacuum"
+      | "tesla"
+      | "printer"
+      | "network",
+      string
+    >
+  >;
+  printer?: { prefix: string; name?: string };
+  network?: NetworkConfig;
+  name?: string;
+  photos?: string;
+  daily?: string;
+  tv_screen?: { left: number; top: number; width: number; height: number };
+  weather?: string;
+  cameras?: CameraItem[];
+  camera_refresh?:number;
+  rooms?: Room[];
+  lights?: Light[];
+  media?: { entity: string; name: string; room: string }[];
+  tesla?: TeslaConfig;
+  tv?: string;
+  vacuum?: string;
+  dishwasher?: string;
+  dishwasher_progress?: string;
+  car_battery?: string;
+  car_charging?: string;
+}
+interface LightTile {
+  element: HTMLElement;
+  config: Light;
+  state: HTMLElement;
+  toggle: HTMLButtonElement;
+  range?: HTMLInputElement;
+  level?: HTMLElement;
+  door?: HTMLElement;
+}
 export class FlatwhiteHomeCard extends HTMLElement {
-  private root=this.attachShadow({mode:'open'});private config:HomeConfig={};private data?:Hass;private room='home';private prefs=loadPrefs('flatwhite-home');private nodes:Record<string,HTMLElement>={};private lightTiles:LightTile[]=[];private navs:{button:HTMLButtonElement;id:string;count:HTMLElement}[]=[];private coffee?:FlatwhiteCoffeeCard;private tesla?:FlatwhiteTeslaCard;private vacuumCard?:FlatwhiteVacuumCard;private printerCard?:FlatwhitePrinterCard;private networkCard?:FlatwhiteNetworkCard;private tvCard?:FlatwhiteTvCard;private dishCard?:FlatwhiteDishwasherCard;private selectedMedia='';private mediaSelect?:HTMLSelectElement;private pending=new Set<string>();private mediaNodes:Record<string,HTMLElement>={};private glanceNodes:{id:string;state:HTMLElement;detail:HTMLElement;kind:string}[]=[];private swatches:{id:string;button:HTMLButtonElement}[]=[];private lighting?:Lighting;private weatherCard?:FlatwhiteWeatherCard;private roomRows:{id:string;row:HTMLElement;detail:HTMLElement;count:HTMLElement;toggle:HTMLButtonElement}[]=[];private speakerButtons:{entity:string;button:HTMLButtonElement}[]=[];private actSig='';private armedAll=0;private shownRoom='';private pillFrom?:{left:number;width:number};private litBefore=new Map<string,boolean>();private clock?:ReturnType<typeof setInterval>;private revision='';
-  setConfig(config:HomeConfig){setPhotoBase(config.photos);if(!config.coffee?.entity)throw Error('Configure your La Marzocco power entity.');this.config={...config};this.selectedMedia=config.media?.[0]?.entity||'';this.revision='';this.build();this.update();}
-  set hass(value:Hass){this.data=value;this.build();this.update();}
-  connectedCallback(){this.build();this.update();if(!this.clock)this.clock=setInterval(()=>{this.update();this.lighting?.rest();},15000);}
-  disconnectedCallback(){if(this.clock)clearInterval(this.clock);this.clock=undefined;this.lighting?.destroy();this.lighting=undefined;}
-  getCardSize(){return 16;}getGridOptions(){return {columns:36,rows:14};}
-  private dark(){return this.prefs.appearance==='dark'||this.prefs.appearance!=='light'&&(this.data?.themes?.darkMode??matchMedia('(prefers-color-scheme:dark)').matches);}
+  private root = this.attachShadow({ mode: "open" });
+  private config: HomeConfig = {};
+  private data?: Hass;
+  private room = "home";
+  private prefs = loadPrefs("flatwhite-home");
+  private nodes: Record<string, HTMLElement> = {};
+  private lightTiles: LightTile[] = [];
+  private navs: {
+    button: HTMLButtonElement;
+    id: string;
+    count: HTMLElement;
+  }[] = [];
+  private cameraCard?: FlatwhiteCameraCard
+  private tesla?: FlatwhiteTeslaCard;
+  private vacuumCard?: FlatwhiteVacuumCard;
+  private printerCard?: FlatwhitePrinterCard;
+  private networkCard?: FlatwhiteNetworkCard;
+  private tvCard?: FlatwhiteTvCard;
+  private dishCard?: FlatwhiteDishwasherCard;
+  private selectedMedia = "";
+  private mediaSelect?: HTMLSelectElement;
+  private pending = new Set<string>();
+  private mediaNodes: Record<string, HTMLElement> = {};
+  private glanceNodes: {
+    id: string;
+    state: HTMLElement;
+    detail: HTMLElement;
+    kind: string;
+  }[] = [];
+  private swatches: { id: string; button: HTMLButtonElement }[] = [];
+  private lighting?: Lighting;
+  private weatherCard?: FlatwhiteWeatherCard;
+  private roomRows: {
+    id: string;
+    row: HTMLElement;
+    detail: HTMLElement;
+    count: HTMLElement;
+    toggle: HTMLButtonElement;
+  }[] = [];
+  private speakerButtons: { entity: string; button: HTMLButtonElement }[] = [];
+  private actSig = "";
+  private armedAll = 0;
+  private shownRoom = "";
+  private pillFrom?: { left: number; width: number };
+  private litBefore = new Map<string, boolean>();
+  private clock?: ReturnType<typeof setInterval>;
+  private revision = "";
+  setConfig(config: HomeConfig) {
+    setPhotoBase(config.photos);
+    this.config = { ...config };
+    this.selectedMedia = config.media?.[0]?.entity || "";
+    this.revision = "";
+    this.build();
+    this.update();
+  }
+  set hass(value: Hass) {
+    this.data = value;
+    this.build();
+    this.update();
+  }
+  connectedCallback() {
+    this.build();
+    this.update();
+    if (!this.clock)
+      this.clock = setInterval(() => {
+        this.update();
+        this.lighting?.rest();
+      }, 15000);
+  }
+  disconnectedCallback() {
+    if (this.clock) clearInterval(this.clock);
+    this.clock = undefined;
+    this.lighting?.destroy();
+    this.lighting = undefined;
+  }
+  getCardSize() {
+    return 16;
+  }
+  getGridOptions() {
+    return { columns: 36, rows: 14 };
+  }
+  private dark() {
+    return (
+      this.prefs.appearance === "dark" ||
+      (this.prefs.appearance !== "light" &&
+        (this.data?.themes?.darkMode ??
+          matchMedia("(prefers-color-scheme:dark)").matches))
+    );
+  }
   /** The room pill: each edge is its own spring (Apple's damping + response), so the leading edge
    * runs ahead and the pill stretches toward the room you tapped, then settles. State outlives the
    * dock being rebuilt, so a second tap mid-flight redirects it with its velocity intact. */
-  private pillState?:{l:number;r:number;vl:number;vr:number;raf?:number};
-  private springPill(pill:HTMLElement,toL:number,toR:number,still:boolean){
-    const s=this.pillState;const place=(l:number,r:number,sy=1)=>{pill.style.left=l+'px';pill.style.width=Math.max(8,r-l)+'px';pill.style.transform=sy===1?'':`scaleY(${sy})`;};
-    if(s?.raf)cancelAnimationFrame(s.raf);
-    if(!s||still||(Math.abs(s.l-toL)<.5&&Math.abs(s.r-toR)<.5&&!s.vl&&!s.vr)){this.pillState={l:toL,r:toR,vl:0,vr:0};place(toL,toR);return;}
-    place(s.l,s.r);
-    const spring=(response:number,damping:number)=>({k:(2*Math.PI/response)**2,c:4*Math.PI*damping/response});
-    const lead=spring(.3,.8),trail=spring(.46,.9);const right=toL>s.l;const L=right?trail:lead,R=right?lead:trail;
-    let last=performance.now();
-    const step=(now:number)=>{let rem=Math.min(.25,(now-last)/1000);last=now;
+  private pillState?: {
+    l: number;
+    r: number;
+    vl: number;
+    vr: number;
+    raf?: number;
+  };
+  private springPill(
+    pill: HTMLElement,
+    toL: number,
+    toR: number,
+    still: boolean,
+  ) {
+    const s = this.pillState;
+    const place = (l: number, r: number, sy = 1) => {
+      pill.style.left = l + "px";
+      pill.style.width = Math.max(8, r - l) + "px";
+      pill.style.transform = sy === 1 ? "" : `scaleY(${sy})`;
+    };
+    if (s?.raf) cancelAnimationFrame(s.raf);
+    if (
+      !s ||
+      still ||
+      (Math.abs(s.l - toL) < 0.5 && Math.abs(s.r - toR) < 0.5 && !s.vl && !s.vr)
+    ) {
+      this.pillState = { l: toL, r: toR, vl: 0, vr: 0 };
+      place(toL, toR);
+      return;
+    }
+    place(s.l, s.r);
+    const spring = (response: number, damping: number) => ({
+      k: ((2 * Math.PI) / response) ** 2,
+      c: (4 * Math.PI * damping) / response,
+    });
+    const lead = spring(0.3, 0.8),
+      trail = spring(0.46, 0.9);
+    const right = toL > s.l;
+    const L = right ? trail : lead,
+      R = right ? lead : trail;
+    let last = performance.now();
+    const step = (now: number) => {
+      let rem = Math.min(0.25, (now - last) / 1000);
+      last = now;
       // Real elapsed time in small fixed substeps: same motion and duration at 120 fps or on a slow tablet.
-      while(rem>0){const dt=Math.min(1/240,rem);rem-=dt;s.vl+=(-L.k*(s.l-toL)-L.c*s.vl)*dt;s.l+=s.vl*dt;s.vr+=(-R.k*(s.r-toR)-R.c*s.vr)*dt;s.r+=s.vr*dt;}
-      const speed=Math.abs(s.vl+s.vr)/2;
-      if(Math.abs(s.l-toL)<.3&&Math.abs(s.r-toR)<.3&&Math.abs(s.vl)<6&&Math.abs(s.vr)<6){s.l=toL;s.r=toR;s.vl=s.vr=0;s.raf=undefined;place(toL,toR);return;}
-      place(s.l,s.r,1-Math.min(.12,speed/8000));s.raf=requestAnimationFrame(step);};
-    s.raf=requestAnimationFrame(step);
+      while (rem > 0) {
+        const dt = Math.min(1 / 240, rem);
+        rem -= dt;
+        s.vl += (-L.k * (s.l - toL) - L.c * s.vl) * dt;
+        s.l += s.vl * dt;
+        s.vr += (-R.k * (s.r - toR) - R.c * s.vr) * dt;
+        s.r += s.vr * dt;
+      }
+      const speed = Math.abs(s.vl + s.vr) / 2;
+      if (
+        Math.abs(s.l - toL) < 0.3 &&
+        Math.abs(s.r - toR) < 0.3 &&
+        Math.abs(s.vl) < 6 &&
+        Math.abs(s.vr) < 6
+      ) {
+        s.l = toL;
+        s.r = toR;
+        s.vl = s.vr = 0;
+        s.raf = undefined;
+        place(toL, toR);
+        return;
+      }
+      place(s.l, s.r, 1 - Math.min(0.12, speed / 8000));
+      s.raf = requestAnimationFrame(step);
+    };
+    s.raf = requestAnimationFrame(step);
   }
-  private lenses:(()=>void)[]=[];
-  private build(){if(!this.config.coffee?.entity)return;const signature=JSON.stringify(this.config)+this.room;if(this.revision===signature)return;this.revision=signature;{const old=this.root.querySelector<HTMLElement>('.dock-pill');if(old)this.pillFrom={left:old.offsetLeft,width:old.offsetWidth};}this.lighting?.destroy();for(const off of this.lenses)off();this.lenses=[];this.root.replaceChildren();this.nodes={};this.lightTiles=[];this.navs=[];this.mediaNodes={};this.glanceNodes=[];this.swatches=[];const style=el('style');style.textContent=css+glass;this.root.append(style);
-    const page=el('div','home');this.nodes.page=page;this.root.append(page);page.addEventListener('touchstart',()=>{},{passive:true});page.addEventListener('input',e=>syncRange(e.composedPath()[0]));
-    const backdrop=el('div','backdrop');const sky=el('div','bd-sky-layer');this.nodes.sky=sky;const view=el('div','backdrop-view');view.append(sky,el('div','bd-stone-layer'),el('div','bd-coffee-layer'),el('div','scrim'));backdrop.append(view);page.append(backdrop);
-    const rail=el('aside','rail');rail.setAttribute('aria-label','Appearance');const theme=button('Change appearance','mdi:theme-light-dark',()=>{const next=this.prefs.appearance==='dark'?'light':this.dark()?'light':'dark';const apply=()=>{this.prefs.appearance=next;savePrefs('flatwhite-home',this.prefs);this.update();};const d=document as Document&{startViewTransition?:(f:()=>void)=>unknown};if(d.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.startViewTransition(apply);else apply();},'theme-button');this.nodes.theme=theme;rail.append(theme,el('span','rail-divider'));
-    for(const [id,label] of BACKDROPS){const b=el('button',`swatch swatch-${id}`);b.type='button';b.title=label;b.setAttribute('aria-label',`Backdrop: ${label}`);b.addEventListener('click',()=>{this.prefs.backdrop=id;savePrefs('flatwhite-home',this.prefs);this.update();});this.swatches.push({id,button:b});rail.append(b);}page.append(rail);
-    const main=el('main');page.append(main);const header=el('header','page-header');const greeting=el('div');this.nodes.date=el('div','date');this.nodes.greeting=el('h1');this.nodes.summary=el('div','summary');greeting.append(this.nodes.date,this.nodes.greeting,this.nodes.summary);const right=el('div','header-right');this.nodes.clock=el('div','clock');this.nodes.clock.setAttribute('aria-hidden','true');this.nodes.weather=el('button','weather-compact');this.nodes.weather.setAttribute('aria-label','Open weather');this.nodes.weather.addEventListener('click',()=>moreInfo(this,this.config.weather||''));right.append(this.nodes.clock,this.nodes.weather);header.append(greeting,right);main.append(header);this.nodes.connection=el('span');
-    this.nodes.activities=el('section','activities');this.nodes.activities.setAttribute('aria-label','Happening now');this.actSig='';main.append(this.nodes.activities);const bento=el('div','bento');main.append(bento);
-    const home=this.room==='home';this.weatherCard=undefined;if(home&&this.config.weather?.startsWith('weather.')){this.weatherCard=new FlatwhiteWeatherCard();this.weatherCard.setConfig({entity:this.config.weather});if(this.data)this.weatherCard.hass=this.data;bento.append(this.weatherCard);}this.nodes.weather.hidden=!!this.weatherCard;this.roomRows=[];if(home&&(this.config.rooms||[]).length)bento.append(this.buildRooms());const hasCoffee=home||this.room===this.place('coffee');const hasMedia=(this.config.media||[]).some(m=>home||m.room===this.room);if(hasCoffee){this.coffee=new FlatwhiteCoffeeCard();this.coffee.setConfig({...this.config.coffee,style:'glass'} as CoffeeConfig);if(this.data)this.coffee.hass=this.data;bento.append(this.coffee);}else this.coffee=undefined;if(hasMedia){this.selectedMedia=(this.config.media||[]).find(m=>m.entity===this.selectedMedia&&(home||m.room===this.room))?.entity||(this.config.media||[]).find(m=>home||m.room===this.room)?.entity||'';bento.append(this.buildMedia());}
-    const lights=(this.config.lights||[]).filter(l=>home||l.room===this.room);if(lights.length){const section=el('section','lights-section');const heading=el('div','section-heading');heading.append(el('h2','',home?'Lights':'Room lights'));this.nodes.lightCount=el('span');heading.append(this.nodes.lightCount);section.append(heading);const grid=el('div','lights-grid');{const rows=Math.ceil(lights.length/6);grid.style.setProperty('--cols',String(Math.ceil(lights.length/rows)));}for(const light of lights){const card=el('article','light-tile');const top=el('div','tile-top');const toggle=button(`Turn ${light.name} on`,light.icon||'mdi:lightbulb-outline',()=>void this.toggleLight(light),'power-toggle');const state=el('div','device-state');top.append(toggle,state);const label=el('button','device-name',light.name);label.addEventListener('click',()=>moreInfo(this,light.entity));const door=light.door?el('span','door-chip'):undefined;card.append(top,label);if(door)card.append(door);let range:HTMLInputElement|undefined;let level:HTMLElement|undefined;if(light.entity.startsWith('light.')){const track=el('div','brightness');range=el('input');range.type='range';range.min='1';range.max='100';range.step='1';range.setAttribute('aria-label',`${light.name} brightness`);range.addEventListener('input',()=>{state.textContent=range!.value+'%';if(level)level.textContent=range!.value+'%';this.dim(light.entity,Number(range!.value))});range.addEventListener('change',()=>this.dim(light.entity,Number(range!.value),true));level=el('span','level');track.append(range,level);card.append(track);}else card.append(el('div','plug-caption','Smart plug'));grid.append(card);this.lightTiles.push({element:card,config:light,state,toggle,range,level,door});}section.append(grid);bento.append(section);}
-    this.tesla=undefined;this.vacuumCard=undefined;this.printerCard=undefined;this.networkCard=undefined;this.tvCard=undefined;this.dishCard=undefined;const tv=this.tvEntity();if((home||this.room===this.place('tv'))&&tv){this.tvCard=new FlatwhiteTvCard();this.tvCard.setConfig({entity:tv,name:'TV',daily:this.config.daily,screen:this.config.tv_screen});if(this.data)this.tvCard.hass=this.data;bento.append(this.tvCard);}const dish=this.dishPrefix();if((home||this.room===this.place('dishwasher'))&&dish){this.dishCard=new FlatwhiteDishwasherCard();this.dishCard.setConfig({prefix:dish,name:'Dishwasher'});if(this.data)this.dishCard.hass=this.data;bento.append(this.dishCard);}if((home||this.room===this.place('tesla'))&&this.config.tesla?.prefix){this.tesla=new FlatwhiteTeslaCard();this.tesla.setConfig(this.config.tesla);if(this.data)this.tesla.hass=this.data;bento.append(this.tesla);}if((home||this.room===this.place('vacuum'))&&this.config.vacuum?.startsWith('vacuum.')){this.vacuumCard=new FlatwhiteVacuumCard();this.vacuumCard.setConfig({entity:this.config.vacuum,name:'Robot vacuum'});if(this.data)this.vacuumCard.hass=this.data;bento.append(this.vacuumCard);}{const pp=this.config.printer?.prefix;if((home||this.room===this.place('printer'))&&pp){this.printerCard=new FlatwhitePrinterCard();this.printerCard.setConfig({prefix:pp,name:this.config.printer?.name});if(this.data)this.printerCard.hass=this.data;bento.append(this.printerCard);}if(this.config.network&&(home||this.room===this.place('network'))){this.networkCard=new FlatwhiteNetworkCard();this.networkCard.setConfig(this.config.network);if(this.data)this.networkCard.hass=this.data;bento.append(this.networkCard);}}
-    const glances=el('section','glances');if((home||this.room===this.place('dishwasher'))&&this.config.dishwasher&&!this.dishPrefix())this.glance(glances,'Dishwasher','mdi:dishwasher',this.config.dishwasher,'dishwasher');if((home||this.room===this.place('vacuum'))&&this.config.vacuum&&!this.config.vacuum.startsWith('vacuum.'))this.glance(glances,'Robot vacuum','mdi:robot-vacuum',this.config.vacuum,'vacuum');if((home||this.room===this.place('tesla'))&&this.config.car_battery&&!this.config.tesla?.prefix)this.glance(glances,'Tesla','mdi:car-electric-outline',this.config.car_battery,'car');if(glances.childElementCount)bento.append(glances);
-    if(!bento.childElementCount){const empty=el('div','empty-room');empty.append(icon('mdi:home-outline'),el('h2','','Nothing to control here yet'),el('p','','Devices assigned to this room will appear as we add them.'));bento.append(empty);}bento.classList.toggle('room-page',!home);const error=el('div','service-error');error.hidden=true;error.setAttribute('role','alert');this.nodes.error=error;main.append(error);
-    const dock=el('nav','dock');dock.setAttribute('aria-label','Rooms');const rooms=[{id:'home',name:'Overview',icon:''},...(this.config.rooms||[])];for(const r of rooms){const nav=el('button','nav-item');nav.type='button';nav.append(el('span','nav-name',r.name));const count=el('span','room-count');count.setAttribute('aria-label','lights on');nav.append(count);nav.classList.toggle('active',this.room===r.id);nav.setAttribute('aria-current',this.room===r.id?'page':'false');nav.addEventListener('click',()=>{this.room=r.id;this.build();this.update();this.navs.find(n=>n.id===r.id)?.button.focus();});this.navs.push({button:nav,id:r.id,count});dock.append(nav);}const pill=el('span','dock-pill');pill.setAttribute('aria-hidden','true');dock.prepend(pill);main.append(dock);this.finishBuild(page,bento,dock,pill);
+  private lenses: (() => void)[] = [];
+  private build() {
+    if (!Object.keys(this.config).length) return;
+    const signature = JSON.stringify(this.config) + this.room;
+    if (this.revision === signature) return;
+    this.revision = signature;
+    {
+      const old = this.root.querySelector<HTMLElement>(".dock-pill");
+      if (old) this.pillFrom = { left: old.offsetLeft, width: old.offsetWidth };
+    }
+    this.lighting?.destroy();
+    for (const off of this.lenses) off();
+    this.lenses = [];
+    this.root.replaceChildren();
+    this.nodes = {};
+    this.lightTiles = [];
+    this.navs = [];
+    this.mediaNodes = {};
+    this.glanceNodes = [];
+    this.swatches = [];
+    const style = el("style");
+    style.textContent = css + glass;
+    this.root.append(style);
+    const page = el("div", "home");
+    this.nodes.page = page;
+    this.root.append(page);
+    page.addEventListener("touchstart", () => {}, { passive: true });
+    page.addEventListener("input", (e) => syncRange(e.composedPath()[0]));
+    const backdrop = el("div", "backdrop");
+    const sky = el("div", "bd-sky-layer");
+    this.nodes.sky = sky;
+    const view = el("div", "backdrop-view");
+    view.append(
+      sky,
+      el("div", "bd-stone-layer"),
+      el("div", "bd-coffee-layer"),
+      el("div", "scrim"),
+    );
+    backdrop.append(view);
+    page.append(backdrop);
+    const rail = el("aside", "rail");
+    rail.setAttribute("aria-label", "Appearance");
+    const theme = button(
+      "Change appearance",
+      "mdi:theme-light-dark",
+      () => {
+        const next =
+          this.prefs.appearance === "dark"
+            ? "light"
+            : this.dark()
+              ? "light"
+              : "dark";
+        const apply = () => {
+          this.prefs.appearance = next;
+          savePrefs("flatwhite-home", this.prefs);
+          this.update();
+        };
+        const d = document as Document & {
+          startViewTransition?: (f: () => void) => unknown;
+        };
+        if (
+          d.startViewTransition &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          d.startViewTransition(apply);
+        else apply();
+      },
+      "theme-button",
+    );
+    this.nodes.theme = theme;
+    rail.append(theme, el("span", "rail-divider"));
+    for (const [id, label] of BACKDROPS) {
+      const b = el("button", `swatch swatch-${id}`);
+      b.type = "button";
+      b.title = label;
+      b.setAttribute("aria-label", `Backdrop: ${label}`);
+      b.addEventListener("click", () => {
+        this.prefs.backdrop = id;
+        savePrefs("flatwhite-home", this.prefs);
+        this.update();
+      });
+      this.swatches.push({ id, button: b });
+      rail.append(b);
+    }
+    page.append(rail);
+    const main = el("main");
+    page.append(main);
+    const header = el("header", "page-header");
+    const greeting = el("div");
+    this.nodes.date = el("div", "date");
+    this.nodes.greeting = el("h1");
+    this.nodes.summary = el("div", "summary");
+    greeting.append(this.nodes.date, this.nodes.greeting, this.nodes.summary);
+    const right = el("div", "header-right");
+    this.nodes.clock = el("div", "clock");
+    this.nodes.clock.setAttribute("aria-hidden", "true");
+    this.nodes.weather = el("button", "weather-compact");
+    this.nodes.weather.setAttribute("aria-label", "Open weather");
+    this.nodes.weather.addEventListener("click", () =>
+      moreInfo(this, this.config.weather || ""),
+    );
+    right.append(this.nodes.clock, this.nodes.weather);
+    header.append(greeting, right);
+    main.append(header);
+    this.nodes.connection = el("span");
+    this.nodes.activities = el("section", "activities");
+    this.nodes.activities.setAttribute("aria-label", "Happening now");
+    this.actSig = "";
+    main.append(this.nodes.activities);
+    const bento = el("div", "bento");
+    main.append(bento);
+    const home = this.room === "home";
+    this.weatherCard = undefined;
+    if (home && this.config.weather?.startsWith("weather.")) {
+      this.weatherCard = new FlatwhiteWeatherCard();
+      this.weatherCard.setConfig({ entity: this.config.weather });
+      if (this.data) this.weatherCard.hass = this.data;
+      bento.append(this.weatherCard);
+    }
+    this.nodes.weather.hidden = !!this.weatherCard;
+    this.roomRows = [];
+    if (home && (this.config.rooms || []).length)
+      bento.append(this.buildRooms());
+    const hasMedia = (this.config.media || []).some(
+      (m) => home || m.room === this.room,
+    );
+    if (hasMedia) {
+      this.selectedMedia =
+        (this.config.media || []).find(
+          (m) =>
+            m.entity === this.selectedMedia && (home || m.room === this.room),
+        )?.entity ||
+        (this.config.media || []).find((m) => home || m.room === this.room)
+          ?.entity ||
+        "";
+      bento.append(this.buildMedia());
+    }
+    const lights = (this.config.lights || []).filter(
+      (l) => home || l.room === this.room,
+    );
+    if (lights.length) {
+      const section = el("section", "lights-section");
+      const heading = el("div", "section-heading");
+      heading.append(el("h2", "", home ? "Lights" : "Room lights"));
+      this.nodes.lightCount = el("span");
+      heading.append(this.nodes.lightCount);
+      section.append(heading);
+      const grid = el("div", "lights-grid");
+      {
+        const rows = Math.ceil(lights.length / 6);
+        grid.style.setProperty(
+          "--cols",
+          String(Math.ceil(lights.length / rows)),
+        );
+      }
+      for (const light of lights) {
+        const card = el("article", "light-tile");
+        const top = el("div", "tile-top");
+        const toggle = button(
+          `Turn ${light.name} on`,
+          light.icon || "mdi:lightbulb-outline",
+          () => void this.toggleLight(light),
+          "power-toggle",
+        );
+        const state = el("div", "device-state");
+        top.append(toggle, state);
+        const label = el("button", "device-name", light.name);
+        label.addEventListener("click", () => moreInfo(this, light.entity));
+        const door = light.door ? el("span", "door-chip") : undefined;
+        card.append(top, label);
+        if (door) card.append(door);
+        let range: HTMLInputElement | undefined;
+        let level: HTMLElement | undefined;
+        if (light.entity.startsWith("light.")) {
+          const track = el("div", "brightness");
+          range = el("input");
+          range.type = "range";
+          range.min = "1";
+          range.max = "100";
+          range.step = "1";
+          range.setAttribute("aria-label", `${light.name} brightness`);
+          range.addEventListener("input", () => {
+            state.textContent = range!.value + "%";
+            if (level) level.textContent = range!.value + "%";
+            this.dim(light.entity, Number(range!.value));
+          });
+          range.addEventListener("change", () =>
+            this.dim(light.entity, Number(range!.value), true),
+          );
+          level = el("span", "level");
+          track.append(range, level);
+          card.append(track);
+        } else card.append(el("div", "plug-caption", "Smart plug"));
+        grid.append(card);
+        this.lightTiles.push({
+          element: card,
+          config: light,
+          state,
+          toggle,
+          range,
+          level,
+          door,
+        });
+      }
+      section.append(grid);
+      bento.append(section);
+    }
+    this.tesla = undefined;
+    this.cameraCard = undefined;
+    this.vacuumCard = undefined;
+    this.printerCard = undefined;
+    this.networkCard = undefined;
+    this.tvCard = undefined;
+    this.dishCard = undefined;
+    const tv = this.tvEntity();
+    if ((home || this.room === this.place("tv")) && tv) {
+      this.tvCard = new FlatwhiteTvCard();
+      this.tvCard.setConfig({
+        entity: tv,
+        name: "TV",
+        daily: this.config.daily,
+        screen: this.config.tv_screen,
+      });
+      if (this.data) this.tvCard.hass = this.data;
+      bento.append(this.tvCard);
+    }
+    const dish = this.dishPrefix();
+    if ((home || this.room === this.place("dishwasher")) && dish) {
+      this.dishCard = new FlatwhiteDishwasherCard();
+      this.dishCard.setConfig({ prefix: dish, name: "Dishwasher" });
+      if (this.data) this.dishCard.hass = this.data;
+      bento.append(this.dishCard);
+    }
+    if (
+      (home || this.room === this.place("tesla")) &&
+      this.config.tesla?.prefix
+    ) {
+      this.tesla = new FlatwhiteTeslaCard();
+      this.tesla.setConfig(this.config.tesla);
+      if (this.data) this.tesla.hass = this.data;
+      bento.append(this.tesla);
+    }
+    {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
+    if (
+      (home || this.room === this.place("vacuum")) &&
+      this.config.vacuum?.startsWith("vacuum.")
+    ) {
+      this.vacuumCard = new FlatwhiteVacuumCard();
+      this.vacuumCard.setConfig({
+        entity: this.config.vacuum,
+        name: "Robot vacuum",
+      });
+      if (this.data) this.vacuumCard.hass = this.data;
+      bento.append(this.vacuumCard);
+    }
+    {
+      const pp = this.config.printer?.prefix;
+      if ((home || this.room === this.place("printer")) && pp) {
+        this.printerCard = new FlatwhitePrinterCard();
+        this.printerCard.setConfig({
+          prefix: pp,
+          name: this.config.printer?.name,
+        });
+        if (this.data) this.printerCard.hass = this.data;
+        bento.append(this.printerCard);
+      }
+      if (
+        this.config.network &&
+        (home || this.room === this.place("network"))
+      ) {
+        this.networkCard = new FlatwhiteNetworkCard();
+        this.networkCard.setConfig(this.config.network);
+        if (this.data) this.networkCard.hass = this.data;
+        bento.append(this.networkCard);
+      }
+    }
+    const glances = el("section", "glances");
+    if (
+      (home || this.room === this.place("dishwasher")) &&
+      this.config.dishwasher &&
+      !this.dishPrefix()
+    )
+      this.glance(
+        glances,
+        "Dishwasher",
+        "mdi:dishwasher",
+        this.config.dishwasher,
+        "dishwasher",
+      );
+    if (
+      (home || this.room === this.place("vacuum")) &&
+      this.config.vacuum &&
+      !this.config.vacuum.startsWith("vacuum.")
+    )
+      this.glance(
+        glances,
+        "Robot vacuum",
+        "mdi:robot-vacuum",
+        this.config.vacuum,
+        "vacuum",
+      );
+    if (
+      (home || this.room === this.place("tesla")) &&
+      this.config.car_battery &&
+      !this.config.tesla?.prefix
+    )
+      this.glance(
+        glances,
+        "Tesla",
+        "mdi:car-electric-outline",
+        this.config.car_battery,
+        "car",
+      );
+    if (glances.childElementCount) bento.append(glances);
+    if (!bento.childElementCount) {
+      const empty = el("div", "empty-room");
+      empty.append(
+        icon("mdi:home-outline"),
+        el("h2", "", "Nothing to control here yet"),
+        el(
+          "p",
+          "",
+          "Devices assigned to this room will appear as we add them.",
+        ),
+      );
+      bento.append(empty);
+    }
+    bento.classList.toggle("room-page", !home);
+    const error = el("div", "service-error");
+    error.hidden = true;
+    error.setAttribute("role", "alert");
+    this.nodes.error = error;
+    main.append(error);
+    const dock = el("nav", "dock");
+    dock.setAttribute("aria-label", "Rooms");
+    const rooms = [
+      { id: "home", name: "Overview", icon: "" },
+      ...(this.config.rooms || []),
+    ];
+    for (const r of rooms) {
+      const nav = el("button", "nav-item");
+      nav.type = "button";
+      nav.append(el("span", "nav-name", r.name));
+      const count = el("span", "room-count");
+      count.setAttribute("aria-label", "lights on");
+      nav.append(count);
+      nav.classList.toggle("active", this.room === r.id);
+      nav.setAttribute("aria-current", this.room === r.id ? "page" : "false");
+      nav.addEventListener("click", () => {
+        this.room = r.id;
+        this.build();
+        this.update();
+        this.navs.find((n) => n.id === r.id)?.button.focus();
+      });
+      this.navs.push({ button: nav, id: r.id, count });
+      dock.append(nav);
+    }
+    const pill = el("span", "dock-pill");
+    pill.setAttribute("aria-hidden", "true");
+    dock.prepend(pill);
+    main.append(dock);
+    this.finishBuild(page, bento, dock, pill);
   }
   /** Light, depth and motion for a freshly built page. */
-  private finishBuild(page:HTMLElement,bento:HTMLElement,dock:HTMLElement,pill:HTMLElement){
-    const panels=[...page.querySelectorAll<HTMLElement>('.rail,.dock,.weather-compact,.light-tile,.glance,.media-card,.rooms-card'),...bento.querySelectorAll<HTMLElement>(':scope>flatwhite-weather-card,:scope>flatwhite-coffee-card,:scope>flatwhite-tv-card,:scope>flatwhite-dishwasher-card,:scope>flatwhite-tesla-card,:scope>flatwhite-vacuum-card,:scope>flatwhite-printer-card,:scope>flatwhite-network-card')];
-    for(const p of panels){if(!p.matches('.rail,.dock'))p.classList.add('tiltable');}
-    page.addEventListener('pointerdown',e=>{const t=(e.composedPath() as HTMLElement[]).find(n=>n instanceof HTMLElement&&n.classList?.contains('tiltable'));if(!t)return;t.classList.add('pressed');const up=()=>{t.classList.remove('pressed');removeEventListener('pointerup',up);removeEventListener('pointercancel',up);};addEventListener('pointerup',up);addEventListener('pointercancel',up);});
-    this.lighting=new Lighting(page);this.lighting.setPanels(panels);
-    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;const from=this.pillFrom;const roomChanged=this.shownRoom!==this.room;this.shownRoom=this.room;
-    requestAnimationFrame(()=>{const active=dock.querySelector<HTMLElement>('.nav-item.active');if(!active)return;const placePill=()=>{active.scrollIntoView({block:'nearest',inline:'center'});this.springPill(pill,active.offsetLeft,active.offsetLeft+active.offsetWidth,still);};if(active.offsetWidth)placePill();else{const ro=new ResizeObserver(()=>{if(active.offsetWidth&&active.isConnected){ro.disconnect();placePill();}});ro.observe(active);}const rail=page.querySelector<HTMLElement>('.rail');this.lenses.push(lens(dock,this.root,{bezel:11,scale:44,blur:22}));if(rail)this.lenses.push(lens(rail,this.root,{bezel:12,scale:44,blur:18}));
-      if(roomChanged&&!still){const items=[...page.querySelector('.page-header')!.children,...bento.children] as HTMLElement[];items.forEach((item,i)=>item.animate([{opacity:0,transform:'translate3d(0,22px,0) scale(.965)',filter:'blur(10px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:760,delay:Math.min(i,9)*55,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));}
+  private finishBuild(
+    page: HTMLElement,
+    bento: HTMLElement,
+    dock: HTMLElement,
+    pill: HTMLElement,
+  ) {
+    const panels = [
+      ...page.querySelectorAll<HTMLElement>(
+        ".rail,.dock,.weather-compact,.light-tile,.glance,.media-card,.rooms-card",
+      ),
+      ...bento.querySelectorAll<HTMLElement>(
+        ":scope>flatwhite-weather-card,:scope>flatwhite-tv-card,:scope>flatwhite-dishwasher-card,:scope>flatwhite-tesla-card,:scope>flatwhite-camera-card,:scope>flatwhite-vacuum-card,:scope>flatwhite-printer-card,:scope>flatwhite-network-card",
+      ),
+    ];
+    for (const p of panels) {
+      if (!p.matches(".rail,.dock")) p.classList.add("tiltable");
+    }
+    page.addEventListener("pointerdown", (e) => {
+      const t = (e.composedPath() as HTMLElement[]).find(
+        (n) => n instanceof HTMLElement && n.classList?.contains("tiltable"),
+      );
+      if (!t) return;
+      t.classList.add("pressed");
+      const up = () => {
+        t.classList.remove("pressed");
+        removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
+      };
+      addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
+    });
+    this.lighting = new Lighting(page);
+    this.lighting.setPanels(panels);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = this.pillFrom;
+    const roomChanged = this.shownRoom !== this.room;
+    this.shownRoom = this.room;
+    requestAnimationFrame(() => {
+      const active = dock.querySelector<HTMLElement>(".nav-item.active");
+      if (!active) return;
+      const placePill = () => {
+        active.scrollIntoView({ block: "nearest", inline: "center" });
+        this.springPill(
+          pill,
+          active.offsetLeft,
+          active.offsetLeft + active.offsetWidth,
+          still,
+        );
+      };
+      if (active.offsetWidth) placePill();
+      else {
+        const ro = new ResizeObserver(() => {
+          if (active.offsetWidth && active.isConnected) {
+            ro.disconnect();
+            placePill();
+          }
+        });
+        ro.observe(active);
+      }
+      const rail = page.querySelector<HTMLElement>(".rail");
+      this.lenses.push(
+        lens(dock, this.root, { bezel: 11, scale: 44, blur: 22 }),
+      );
+      if (rail)
+        this.lenses.push(
+          lens(rail, this.root, { bezel: 12, scale: 44, blur: 18 }),
+        );
+      if (roomChanged && !still) {
+        const items = [
+          ...page.querySelector(".page-header")!.children,
+          ...bento.children,
+        ] as HTMLElement[];
+        items.forEach((item, i) =>
+          item.animate(
+            [
+              {
+                opacity: 0,
+                transform: "translate3d(0,22px,0) scale(.965)",
+                filter: "blur(10px)",
+              },
+              { opacity: 1, transform: "none", filter: "blur(0)" },
+            ],
+            {
+              duration: 760,
+              delay: Math.min(i, 9) * 55,
+              easing: "cubic-bezier(.16,1,.3,1)",
+              fill: "backwards",
+            },
+          ),
+        );
+      }
     });
   }
   /** Live activities: one glass capsule per thing that is happening right now. */
-  private activities(){type Act={key:string;tone:string;icon?:string;image?:string;title:string;detail:string;target?:string;control?:{glyph:string;label:string;run:()=>void}};const list:Act[]=[];const st=(id?:string)=>id?this.entity(id)?.state:undefined;
-    const lights=(this.config.lights||[]).filter(l=>st(l.entity)==='on');if(lights.length){const armed=Date.now()-this.armedAll<4000;list.push({key:'lights',tone:'amber',icon:'mdi:lightbulb-on',title:`${lights.length} ${lights.length===1?'light':'lights'} on`,detail:armed?'Tap again to turn all off':lights.map(l=>l.name).slice(0,2).join(', ')+(lights.length>2?` +${lights.length-2}`:''),control:{glyph:armed?'mdi:check':'mdi:power',label:armed?'Confirm: turn all lights off':'Turn all lights off',run:()=>{if(Date.now()-this.armedAll>4000){this.armedAll=Date.now();this.actSig='';this.update();setTimeout(()=>{this.actSig='';this.update();},4100);return;}this.armedAll=0;for(const l of lights)void this.run(l.entity,()=>this.data!.callService(l.entity.split('.')[0],'turn_off',{entity_id:l.entity}));}}});}
-    for(const m of this.config.media||[]){const e=this.entity(m.entity);if(e?.state!=='playing'||/tv/i.test(m.entity))continue;list.push({key:'media-'+m.entity,tone:'media',image:e.attributes.entity_picture,icon:'mdi:music',title:e.attributes.media_title||'Playing',detail:[e.attributes.media_artist,m.name].filter(Boolean).join(' · '),target:'.media-card',control:{glyph:'mdi:pause',label:`Pause ${m.name}`,run:()=>void this.run(m.entity,()=>this.data!.callService('media_player','media_pause',{entity_id:m.entity}))}});break;}
-    const tv=this.tvEntity();const tvs=this.entity(tv);if(tvs&&!['off','unavailable','unknown','standby'].includes(tvs.state))list.push({key:'tv',tone:'indigo',icon:'mdi:television',title:'TV on',detail:tvs.attributes.media_title||tvs.attributes.source||'',target:'flatwhite-tv-card'});
-    const dish=this.dishPrefix();if(dish){const op=st(`sensor.${dish}_operation_state`);const fin=new Date(st(`sensor.${dish}_program_finish_time`)||'');const pr=Number(st(`sensor.${dish}_program_progress`));if(op==='run'||op==='pause'||op==='delayedstart'){const mins=Number.isNaN(fin.getTime())?NaN:Math.max(0,Math.round((fin.getTime()-Date.now())/60000));list.push({key:'dish',tone:'blue',icon:'mdi:dishwasher',title:op==='pause'?'Dishwasher paused':op==='delayedstart'?'Dishwasher starts later':Number.isNaN(mins)?'Dishwasher running':`${mins>=60?`${Math.floor(mins/60)}h ${mins%60}m`:`${mins} min`} left`,detail:['Dishwasher',Number.isFinite(pr)?`${Math.round(pr)}%`:''].filter(Boolean).join(' · '),target:'flatwhite-dishwasher-card'});}else if(op==='finished')list.push({key:'dish',tone:'blue',icon:'mdi:dishwasher',title:'Dishwasher finished',detail:'Ready to unload',target:'flatwhite-dishwasher-card'});}
-    for(const l of this.config.lights||[]){if(l.door&&st(l.door)==='on'){const room=(this.config.rooms||[]).find(r=>r.id===l.room)?.name||l.name;list.push({key:`door-${l.door}`,tone:'amber',icon:'mdi:door-open',title:`${room} door open`,detail:l.name,target:'.light-tile'});}}
-    {const pp=this.config.printer?.prefix;const ps=pp?st(`sensor.${pp}_print_status`):undefined;if(pp&&(ps==='running'||ps==='pause'||ps==='prepare')){const pr=Number(st(`sensor.${pp}_print_progress`));const h=Number(st(`sensor.${pp}_remaining_time`));const mins=Number.isFinite(h)?Math.round(h*60):NaN;list.push({key:'print',tone:'teal',icon:'mdi:printer-3d-nozzle',title:ps==='pause'?'Print paused':ps==='prepare'?'Print starting':Number.isFinite(mins)&&mins>0?`${mins>=60?`${Math.floor(mins/60)}h ${mins%60}m`:`${mins} min`} left`:'Printing',detail:['3D printer',Number.isFinite(pr)?`${Math.round(pr)}%`:''].filter(Boolean).join(' · '),target:'flatwhite-printer-card'});}}
-    const vac=this.entity(this.config.vacuum);if(vac&&['cleaning','returning','paused','error'].includes(vac.state)){const obj=this.config.vacuum!.split('.')[1];const room=st(`sensor.${obj}_current_room`);list.push({key:'vac',tone:vac.state==='error'?'red':'teal',icon:'mdi:robot-vacuum',title:vac.state==='cleaning'?'Vacuum cleaning':vac.state==='returning'?'Vacuum heading home':vac.state==='paused'?'Vacuum paused':'Vacuum needs help',detail:validState(room)?room!:'Robot vacuum',target:'flatwhite-vacuum-card'});}
-    const coffee=this.entity(this.config.coffee?.entity);if(coffee?.state==='on')list.push({key:'coffee',tone:'crema',icon:'mdi:coffee',title:'Linea Micra on',detail:'Coffee machine',target:'flatwhite-coffee-card'});
-    const tp=this.config.tesla?.prefix;if(tp){const ch=(st(`sensor.${tp}_charging`)||'').toLowerCase();const lvl=Number(st(`sensor.${tp}_battery_level`));if(ch==='charging'||ch==='starting')list.push({key:'tesla',tone:'green',icon:'mdi:ev-station',title:`Charging${Number.isFinite(lvl)?` · ${Math.round(lvl)}%`:''}`,detail:this.config.tesla?.name||'Tesla',target:'flatwhite-tesla-card'});else if(Number.isFinite(lvl)&&lvl<=20)list.push({key:'tesla',tone:'red',icon:'mdi:battery-alert-variant-outline',title:`Battery ${Math.round(lvl)}%`,detail:this.config.tesla?.name||'Tesla',target:'flatwhite-tesla-card'});}
-    return list;}
-  private renderActivities(){const host=this.nodes.activities;if(!host)return;const list=this.room==='home'?this.activities():[];const sig=JSON.stringify(list.map(a=>[a.key,a.title,a.detail,a.image,a.control?.glyph]));if(sig===this.actSig)return;this.actSig=sig;
-    const prev=new Set([...host.children].map(c=>(c as HTMLElement).dataset.key));host.replaceChildren(...list.map(a=>{const item=el('div',`activity tone-${a.tone}`);item.dataset.key=a.key;const main=el('button','activity-main');main.type='button';const badge=el('span','activity-icon');if(a.image){const img=el('img');img.alt='';img.src=a.image;badge.append(img);badge.classList.add('art');}else badge.append(icon(a.icon||'mdi:circle'));const text=el('span','activity-text');text.append(el('span','activity-title',a.title),el('span','activity-detail',a.detail));main.append(badge,text);main.addEventListener('click',()=>{if(a.target)this.root.querySelector(a.target)?.scrollIntoView({behavior:'smooth',block:'center'});});item.append(main);if(a.control){const c=button(a.control.label,a.control.glyph,a.control.run,'activity-control');item.append(c);}
-      if(!prev.has(a.key)&&prev.size+list.length>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)item.animate([{opacity:0,transform:'scale(.82)',filter:'blur(6px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:520,easing:'cubic-bezier(.3,1.35,.5,1)'});return item;}));host.hidden=!list.length;}
+  private activities() {
+    type Act = {
+      key: string;
+      tone: string;
+      icon?: string;
+      image?: string;
+      title: string;
+      detail: string;
+      target?: string;
+      control?: { glyph: string; label: string; run: () => void };
+    };
+    const list: Act[] = [];
+    const st = (id?: string) => (id ? this.entity(id)?.state : undefined);
+    const lights = (this.config.lights || []).filter(
+      (l) => st(l.entity) === "on",
+    );
+    if (lights.length) {
+      const armed = Date.now() - this.armedAll < 4000;
+      list.push({
+        key: "lights",
+        tone: "amber",
+        icon: "mdi:lightbulb-on",
+        title: `${lights.length} ${lights.length === 1 ? "light" : "lights"} on`,
+        detail: armed
+          ? "Tap again to turn all off"
+          : lights
+              .map((l) => l.name)
+              .slice(0, 2)
+              .join(", ") + (lights.length > 2 ? ` +${lights.length - 2}` : ""),
+        control: {
+          glyph: armed ? "mdi:check" : "mdi:power",
+          label: armed ? "Confirm: turn all lights off" : "Turn all lights off",
+          run: () => {
+            if (Date.now() - this.armedAll > 4000) {
+              this.armedAll = Date.now();
+              this.actSig = "";
+              this.update();
+              setTimeout(() => {
+                this.actSig = "";
+                this.update();
+              }, 4100);
+              return;
+            }
+            this.armedAll = 0;
+            for (const l of lights)
+              void this.run(l.entity, () =>
+                this.data!.callService(l.entity.split(".")[0], "turn_off", {
+                  entity_id: l.entity,
+                }),
+              );
+          },
+        },
+      });
+    }
+    for (const m of this.config.media || []) {
+      const e = this.entity(m.entity);
+      if (e?.state !== "playing" || /tv/i.test(m.entity)) continue;
+      list.push({
+        key: "media-" + m.entity,
+        tone: "media",
+        image: e.attributes.entity_picture,
+        icon: "mdi:music",
+        title: e.attributes.media_title || "Playing",
+        detail: [e.attributes.media_artist, m.name].filter(Boolean).join(" · "),
+        target: ".media-card",
+        control: {
+          glyph: "mdi:pause",
+          label: `Pause ${m.name}`,
+          run: () =>
+            void this.run(m.entity, () =>
+              this.data!.callService("media_player", "media_pause", {
+                entity_id: m.entity,
+              }),
+            ),
+        },
+      });
+      break;
+    }
+    const tv = this.tvEntity();
+    const tvs = this.entity(tv);
+    if (
+      tvs &&
+      !["off", "unavailable", "unknown", "standby"].includes(tvs.state)
+    )
+      list.push({
+        key: "tv",
+        tone: "indigo",
+        icon: "mdi:television",
+        title: "TV on",
+        detail: tvs.attributes.media_title || tvs.attributes.source || "",
+        target: "flatwhite-tv-card",
+      });
+    const dish = this.dishPrefix();
+    if (dish) {
+      const op = st(`sensor.${dish}_operation_state`);
+      const fin = new Date(st(`sensor.${dish}_program_finish_time`) || "");
+      const pr = Number(st(`sensor.${dish}_program_progress`));
+      if (op === "run" || op === "pause" || op === "delayedstart") {
+        const mins = Number.isNaN(fin.getTime())
+          ? NaN
+          : Math.max(0, Math.round((fin.getTime() - Date.now()) / 60000));
+        list.push({
+          key: "dish",
+          tone: "blue",
+          icon: "mdi:dishwasher",
+          title:
+            op === "pause"
+              ? "Dishwasher paused"
+              : op === "delayedstart"
+                ? "Dishwasher starts later"
+                : Number.isNaN(mins)
+                  ? "Dishwasher running"
+                  : `${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`} left`,
+          detail: [
+            "Dishwasher",
+            Number.isFinite(pr) ? `${Math.round(pr)}%` : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          target: "flatwhite-dishwasher-card",
+        });
+      } else if (op === "finished")
+        list.push({
+          key: "dish",
+          tone: "blue",
+          icon: "mdi:dishwasher",
+          title: "Dishwasher finished",
+          detail: "Ready to unload",
+          target: "flatwhite-dishwasher-card",
+        });
+    }
+    for (const l of this.config.lights || []) {
+      if (l.door && st(l.door) === "on") {
+        const room =
+          (this.config.rooms || []).find((r) => r.id === l.room)?.name ||
+          l.name;
+        list.push({
+          key: `door-${l.door}`,
+          tone: "amber",
+          icon: "mdi:door-open",
+          title: `${room} door open`,
+          detail: l.name,
+          target: ".light-tile",
+        });
+      }
+    }
+    {
+      const pp = this.config.printer?.prefix;
+      const ps = pp ? st(`sensor.${pp}_print_status`) : undefined;
+      if (pp && (ps === "running" || ps === "pause" || ps === "prepare")) {
+        const pr = Number(st(`sensor.${pp}_print_progress`));
+        const h = Number(st(`sensor.${pp}_remaining_time`));
+        const mins = Number.isFinite(h) ? Math.round(h * 60) : NaN;
+        list.push({
+          key: "print",
+          tone: "teal",
+          icon: "mdi:printer-3d-nozzle",
+          title:
+            ps === "pause"
+              ? "Print paused"
+              : ps === "prepare"
+                ? "Print starting"
+                : Number.isFinite(mins) && mins > 0
+                  ? `${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`} left`
+                  : "Printing",
+          detail: [
+            "3D printer",
+            Number.isFinite(pr) ? `${Math.round(pr)}%` : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          target: "flatwhite-printer-card",
+        });
+      }
+    }
+    const vac = this.entity(this.config.vacuum);
+    if (
+      vac &&
+      ["cleaning", "returning", "paused", "error"].includes(vac.state)
+    ) {
+      const obj = this.config.vacuum!.split(".")[1];
+      const room = st(`sensor.${obj}_current_room`);
+      list.push({
+        key: "vac",
+        tone: vac.state === "error" ? "red" : "teal",
+        icon: "mdi:robot-vacuum",
+        title:
+          vac.state === "cleaning"
+            ? "Vacuum cleaning"
+            : vac.state === "returning"
+              ? "Vacuum heading home"
+              : vac.state === "paused"
+                ? "Vacuum paused"
+                : "Vacuum needs help",
+        detail: validState(room) ? room! : "Robot vacuum",
+        target: "flatwhite-vacuum-card",
+      });
+    }
+    const tp = this.config.tesla?.prefix;
+    if (tp) {
+      const ch = (st(`sensor.${tp}_charging`) || "").toLowerCase();
+      const lvl = Number(st(`sensor.${tp}_battery_level`));
+      if (ch === "charging" || ch === "starting")
+        list.push({
+          key: "tesla",
+          tone: "green",
+          icon: "mdi:ev-station",
+          title: `Charging${Number.isFinite(lvl) ? ` · ${Math.round(lvl)}%` : ""}`,
+          detail: this.config.tesla?.name || "Tesla",
+          target: "flatwhite-tesla-card",
+        });
+      else if (Number.isFinite(lvl) && lvl <= 20)
+        list.push({
+          key: "tesla",
+          tone: "red",
+          icon: "mdi:battery-alert-variant-outline",
+          title: `Battery ${Math.round(lvl)}%`,
+          detail: this.config.tesla?.name || "Tesla",
+          target: "flatwhite-tesla-card",
+        });
+    }
+    {const moving=(this.config.cameras||[]).filter(c=>c.motion&&st(c.motion)==='on');if(moving.length)list.push({key:'motion',tone:'amber',icon:'mdi:motion-sensor',title:moving.length===1?`Motion: ${moving[0].name||'camera'}`:`Motion on ${moving.length} cameras`,detail:'Cameras',target:'flatwhite-camera-card'});}
+    return list;
+  }
+  private renderActivities() {
+    const host = this.nodes.activities;
+    if (!host) return;
+    const list = this.room === "home" ? this.activities() : [];
+    const sig = JSON.stringify(
+      list.map((a) => [a.key, a.title, a.detail, a.image, a.control?.glyph]),
+    );
+    if (sig === this.actSig) return;
+    this.actSig = sig;
+    const prev = new Set(
+      [...host.children].map((c) => (c as HTMLElement).dataset.key),
+    );
+    host.replaceChildren(
+      ...list.map((a) => {
+        const item = el("div", `activity tone-${a.tone}`);
+        item.dataset.key = a.key;
+        const main = el("button", "activity-main");
+        main.type = "button";
+        const badge = el("span", "activity-icon");
+        if (a.image) {
+          const img = el("img");
+          img.alt = "";
+          img.src = a.image;
+          badge.append(img);
+          badge.classList.add("art");
+        } else badge.append(icon(a.icon || "mdi:circle"));
+        const text = el("span", "activity-text");
+        text.append(
+          el("span", "activity-title", a.title),
+          el("span", "activity-detail", a.detail),
+        );
+        main.append(badge, text);
+        main.addEventListener("click", () => {
+          if (a.target)
+            this.root
+              .querySelector(a.target)
+              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        item.append(main);
+        if (a.control) {
+          const c = button(
+            a.control.label,
+            a.control.glyph,
+            a.control.run,
+            "activity-control",
+          );
+          item.append(c);
+        }
+        if (
+          !prev.has(a.key) &&
+          prev.size + list.length > 0 &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          item.animate(
+            [
+              { opacity: 0, transform: "scale(.82)", filter: "blur(6px)" },
+              { opacity: 1, transform: "none", filter: "blur(0)" },
+            ],
+            { duration: 520, easing: "cubic-bezier(.3,1.35,.5,1)" },
+          );
+        return item;
+      }),
+    );
+    host.hidden = !list.length;
+  }
   /** Rooms overview: each room's lights and what is happening there; tap to open, switch its lights in one tap. */
-  private buildRooms(){const card=el('article','rooms-card');const head=el('div','rooms-head');head.append(el('h2','','Rooms'));this.nodes.roomsSummary=el('span','rooms-summary');head.append(this.nodes.roomsSummary);card.append(head);const list=el('div','rooms-list');
-    (this.config.rooms||[]).forEach((r,i)=>{const row=el('div','room-row');row.style.setProperty('--room',ROOM_TINTS[i%ROOM_TINTS.length]);const open=el('button','room-open');open.type='button';open.setAttribute('aria-label',`Open ${r.name}`);const tile=el('span','room-icon');tile.append(icon(r.icon));const text=el('span','room-text');const detail=el('span','room-detail');text.append(el('span','room-name',r.name),detail);open.append(tile,text);open.addEventListener('click',()=>{this.room=r.id;this.build();this.update();window.scrollTo({top:0,behavior:'smooth'});});const count=el('span','room-lights');const toggle=button(`Switch ${r.name} lights`,'mdi:lightbulb-group-outline',()=>void this.toggleRoom(r.id),'room-toggle');row.append(open,count,toggle);list.append(row);this.roomRows.push({id:r.id,row,detail,count,toggle});});
-    card.append(list);return card;}
-  private roomActivity(id:string){const out:string[]=[];const st=(e?:string)=>e?this.entity(e)?.state:undefined;
-    for(const m of this.config.media||[]){if(m.room!==id)continue;const s=st(m.entity);if(s==='playing')out.push(`${m.name.replace(/^Living room /,'')} playing`);else if(/tv/i.test(m.entity)&&s&&!['off','unavailable','unknown','standby'].includes(s))out.push('TV on');}
-    for(const l of this.config.lights||[])if(l.room===id&&l.door&&st(l.door)==='on')out.push('Door open');
-    if(id===this.place('coffee')||id===this.place('dishwasher')){if(id===this.place('coffee')&&st(this.config.coffee?.entity)==='on')out.push('Coffee on');const d=id===this.place('dishwasher')?this.dishPrefix():undefined;const op=d?st(`sensor.${d}_operation_state`):undefined;if(op==='run')out.push('Dishwasher running');else if(op==='finished')out.push('Dishwasher finished');}
-    {const pp=this.config.printer?.prefix;if(pp&&id===this.place('printer')){const ps=st(`sensor.${pp}_print_status`);const pr=Number(st(`sensor.${pp}_print_progress`));if(ps==='running')out.push(Number.isFinite(pr)?`Printing ${Math.round(pr)}%`:'Printing');else if(ps==='pause')out.push('Print paused');}}
-    if(id===this.place('vacuum')){const v=st(this.config.vacuum);if(v&&['cleaning','returning','paused','error'].includes(v))out.push(v==='cleaning'?'Vacuum cleaning':v==='returning'?'Vacuum heading home':v==='paused'?'Vacuum paused':'Vacuum needs help');}
-    if(id===this.place('tesla')&&this.config.tesla?.prefix){const c=(st(`sensor.${this.config.tesla.prefix}_charging`)||'').toLowerCase();if(c==='charging'||c==='starting')out.push(`${this.config.tesla.name||'Car'} charging`);}
-    return out;}
-  private async toggleRoom(id:string){const ls=(this.config.lights||[]).filter(l=>l.room===id&&validState(this.entity(l.entity)?.state));if(!ls.length||!connected(this.data))return;const anyOn=ls.some(l=>this.entity(l.entity)?.state==='on');const target=ls.filter(l=>(this.entity(l.entity)?.state==='on')===anyOn);this.nodes.error.hidden=true;for(const l of target)this.intend(l.entity,anyOn?'off':'on');this.update();await Promise.all(target.map(l=>this.send(l.entity,anyOn?'turn_off':'turn_on')));}
-  private renderRooms(){if(!this.roomRows.length)return;let roomsOn=0;for(const r of this.roomRows){const ls=(this.config.lights||[]).filter(l=>l.room===r.id);const on=ls.filter(l=>this.entity(l.entity)?.state==='on');const acts=this.roomActivity(r.id);if(on.length||acts.length)roomsOn++;r.row.classList.toggle('lit',on.length>0);r.row.classList.toggle('busy',acts.length>0);r.count.textContent=on.length?String(on.length):'';r.count.setAttribute('aria-label',`${on.length} of ${ls.length} lights on`);r.count.hidden=!on.length;
-      const parts=[...acts];if(on.length)parts.unshift(on.length===ls.length&&ls.length>1?'All lights on':`${on.length} ${on.length===1?'light':'lights'} on`);r.detail.textContent=parts.join(' · ')||(ls.length?`${ls.length} ${ls.length===1?'light':'lights'}, all off`:'Quiet');
-      r.toggle.hidden=!ls.length;r.toggle.classList.toggle('on',on.length>0);r.toggle.setAttribute('aria-pressed',String(on.length>0));r.toggle.setAttribute('aria-label',on.length?`Turn off ${ls.length===1?'the light':'all lights'} in ${r.id.replace(/_/g,' ')}`:`Turn on ${ls.length===1?'the light':'all lights'} in ${r.id.replace(/_/g,' ')}`);r.toggle.title=r.toggle.getAttribute('aria-label')!;r.toggle.disabled=!connected(this.data);}
-    if(this.nodes.roomsSummary)this.nodes.roomsSummary.textContent=roomsOn?`${roomsOn} active`:'All quiet';}
-  private buildMedia(){const card=el('article','media-card');const head=el('div','media-head');head.append(el('h2','','Listening'));card.append(head);
-    const speakers=el('div','speakers');speakers.setAttribute('role','radiogroup');speakers.setAttribute('aria-label','Speaker');this.speakerButtons=[];for(const m of this.config.media||[]){if(this.room!=='home'&&m.room!==this.room)continue;const b=el('button','speaker');b.type='button';b.setAttribute('role','radio');const pic=el('img','speaker-photo');pic.alt='';const kind=speakerKind(m);const glyph=el('span','speaker-glyph');glyph.append(icon(kind.glyph));bindPhoto(pic,photoUrl(kind.file),glyph);b.append(pic,glyph,el('span','speaker-name',m.name.replace(/^Living room /,'')));b.addEventListener('click',()=>{this.selectedMedia=m.entity;this.update();});this.speakerButtons.push({entity:m.entity,button:b});speakers.append(b);}speakers.hidden=this.speakerButtons.length<2;card.append(speakers);
-    const display=el('div','media-display');const art=el('div','album');const image=el('img');image.alt='Current album artwork';image.hidden=true;const fallback=el('span','album-fallback');fallback.append(icon('mdi:music'));art.append(image,fallback);const text=el('div','track');this.mediaNodes.title=el('div','track-title');this.mediaNodes.artist=el('div','track-artist');text.append(this.mediaNodes.title,this.mediaNodes.artist);display.append(art,text);card.append(display);this.mediaNodes.art=image;this.mediaNodes.fallback=fallback;
-    const transport=el('div','transport');this.mediaNodes.previous=button('Previous track','mdi:skip-previous',()=>void this.media('media_previous_track'));this.mediaNodes.play=button('Play / pause','mdi:play',()=>void this.media('media_play_pause'),'play-button');this.mediaNodes.next=button('Next track','mdi:skip-next',()=>void this.media('media_next_track'));transport.append(this.mediaNodes.previous,this.mediaNodes.play,this.mediaNodes.next);card.append(transport);
-    const volume=el('div','volume');volume.append(icon('mdi:volume-low'));const slider=el('input');slider.type='range';slider.min='0';slider.max='100';slider.step='1';slider.setAttribute('aria-label','Speaker volume');const setVolume=throttle(v=>void this.data?.callService('media_player','volume_set',{entity_id:this.selectedMedia,volume_level:v/100}).catch(()=>{}));slider.addEventListener('input',()=>{this.mediaNodes.volumeText.textContent=slider.value+'%';setVolume(Number(slider.value));});slider.addEventListener('change',()=>setVolume(Number(slider.value),true));this.mediaNodes.volume=slider;this.mediaNodes.volumeText=el('span','volume-value');volume.append(slider,this.mediaNodes.volumeText);card.append(volume);const info=el('button','open-player','Open player');info.addEventListener('click',()=>moreInfo(this,this.selectedMedia));card.append(info);return card;
+  private buildRooms() {
+    const card = el("article", "rooms-card");
+    const head = el("div", "rooms-head");
+    head.append(el("h2", "", "Rooms"));
+    this.nodes.roomsSummary = el("span", "rooms-summary");
+    head.append(this.nodes.roomsSummary);
+    card.append(head);
+    const list = el("div", "rooms-list");
+    (this.config.rooms || []).forEach((r, i) => {
+      const row = el("div", "room-row");
+      row.style.setProperty("--room", ROOM_TINTS[i % ROOM_TINTS.length]);
+      const open = el("button", "room-open");
+      open.type = "button";
+      open.setAttribute("aria-label", `Open ${r.name}`);
+      const tile = el("span", "room-icon");
+      tile.append(icon(r.icon));
+      const text = el("span", "room-text");
+      const detail = el("span", "room-detail");
+      text.append(el("span", "room-name", r.name), detail);
+      open.append(tile, text);
+      open.addEventListener("click", () => {
+        this.room = r.id;
+        this.build();
+        this.update();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      const count = el("span", "room-lights");
+      const toggle = button(
+        `Switch ${r.name} lights`,
+        "mdi:lightbulb-group-outline",
+        () => void this.toggleRoom(r.id),
+        "room-toggle",
+      );
+      row.append(open, count, toggle);
+      list.append(row);
+      this.roomRows.push({ id: r.id, row, detail, count, toggle });
+    });
+    card.append(list);
+    return card;
   }
-  private glance(parent:HTMLElement,name:string,glyph:string,id:string,kind:string){const card=el('button','glance');card.type='button';card.addEventListener('click',()=>moreInfo(this,id));const ico=el('span','glance-icon');ico.append(icon(glyph));const text=el('div');const state=el('div','glance-state');text.append(el('span','glance-name',name),state);const detail=el('span','glance-detail');card.append(ico,text,detail);parent.append(card);this.glanceNodes.push({id,state,detail,kind});}
+  private roomActivity(id: string) {
+    const out: string[] = [];
+    const st = (e?: string) => (e ? this.entity(e)?.state : undefined);
+    for (const m of this.config.media || []) {
+      if (m.room !== id) continue;
+      const s = st(m.entity);
+      if (s === "playing")
+        out.push(`${m.name.replace(/^Living room /, "")} playing`);
+      else if (
+        /tv/i.test(m.entity) &&
+        s &&
+        !["off", "unavailable", "unknown", "standby"].includes(s)
+      )
+        out.push("TV on");
+    }
+    for (const l of this.config.lights || [])
+      if (l.room === id && l.door && st(l.door) === "on") out.push("Door open");
+    if (id === this.place("dishwasher")) {
+      const d = id === this.place("dishwasher") ? this.dishPrefix() : undefined;
+      const op = d ? st(`sensor.${d}_operation_state`) : undefined;
+      if (op === "run") out.push("Dishwasher running");
+      else if (op === "finished") out.push("Dishwasher finished");
+    }
+    {
+      const pp = this.config.printer?.prefix;
+      if (pp && id === this.place("printer")) {
+        const ps = st(`sensor.${pp}_print_status`);
+        const pr = Number(st(`sensor.${pp}_print_progress`));
+        if (ps === "running")
+          out.push(
+            Number.isFinite(pr) ? `Printing ${Math.round(pr)}%` : "Printing",
+          );
+        else if (ps === "pause") out.push("Print paused");
+      }
+    }
+    if (id === this.place("vacuum")) {
+      const v = st(this.config.vacuum);
+      if (v && ["cleaning", "returning", "paused", "error"].includes(v))
+        out.push(
+          v === "cleaning"
+            ? "Vacuum cleaning"
+            : v === "returning"
+              ? "Vacuum heading home"
+              : v === "paused"
+                ? "Vacuum paused"
+                : "Vacuum needs help",
+        );
+    }
+    if (id === this.place("tesla") && this.config.tesla?.prefix) {
+      const c = (
+        st(`sensor.${this.config.tesla.prefix}_charging`) || ""
+      ).toLowerCase();
+      if (c === "charging" || c === "starting")
+        out.push(`${this.config.tesla.name || "Car"} charging`);
+    }
+    for(const c of this.config.cameras||[])if((c.room||this.place('cameras'))===id&&c.motion&&st(c.motion)==='on')out.push(`Motion: ${c.name||'camera'}`);
+    return out;
+  }
+  private async toggleRoom(id: string) {
+    const ls = (this.config.lights || []).filter(
+      (l) => l.room === id && validState(this.entity(l.entity)?.state),
+    );
+    if (!ls.length || !connected(this.data)) return;
+    const anyOn = ls.some((l) => this.entity(l.entity)?.state === "on");
+    const target = ls.filter(
+      (l) => (this.entity(l.entity)?.state === "on") === anyOn,
+    );
+    this.nodes.error.hidden = true;
+    for (const l of target) this.intend(l.entity, anyOn ? "off" : "on");
+    this.update();
+    await Promise.all(
+      target.map((l) => this.send(l.entity, anyOn ? "turn_off" : "turn_on")),
+    );
+  }
+  private renderRooms() {
+    if (!this.roomRows.length) return;
+    let roomsOn = 0;
+    for (const r of this.roomRows) {
+      const ls = (this.config.lights || []).filter((l) => l.room === r.id);
+      const on = ls.filter((l) => this.entity(l.entity)?.state === "on");
+      const acts = this.roomActivity(r.id);
+      if (on.length || acts.length) roomsOn++;
+      r.row.classList.toggle("lit", on.length > 0);
+      r.row.classList.toggle("busy", acts.length > 0);
+      r.count.textContent = on.length ? String(on.length) : "";
+      r.count.setAttribute(
+        "aria-label",
+        `${on.length} of ${ls.length} lights on`,
+      );
+      r.count.hidden = !on.length;
+      const parts = [...acts];
+      if (on.length)
+        parts.unshift(
+          on.length === ls.length && ls.length > 1
+            ? "All lights on"
+            : `${on.length} ${on.length === 1 ? "light" : "lights"} on`,
+        );
+      r.detail.textContent =
+        parts.join(" · ") ||
+        (ls.length
+          ? `${ls.length} ${ls.length === 1 ? "light" : "lights"}, all off`
+          : "Quiet");
+      r.toggle.hidden = !ls.length;
+      r.toggle.classList.toggle("on", on.length > 0);
+      r.toggle.setAttribute("aria-pressed", String(on.length > 0));
+      r.toggle.setAttribute(
+        "aria-label",
+        on.length
+          ? `Turn off ${ls.length === 1 ? "the light" : "all lights"} in ${r.id.replace(/_/g, " ")}`
+          : `Turn on ${ls.length === 1 ? "the light" : "all lights"} in ${r.id.replace(/_/g, " ")}`,
+      );
+      r.toggle.title = r.toggle.getAttribute("aria-label")!;
+      r.toggle.disabled = !connected(this.data);
+    }
+    if (this.nodes.roomsSummary)
+      this.nodes.roomsSummary.textContent = roomsOn
+        ? `${roomsOn} active`
+        : "All quiet";
+  }
+  private buildMedia() {
+    const card = el("article", "media-card");
+    const head = el("div", "media-head");
+    head.append(el("h2", "", "Listening"));
+    card.append(head);
+    const speakers = el("div", "speakers");
+    speakers.setAttribute("role", "radiogroup");
+    speakers.setAttribute("aria-label", "Speaker");
+    this.speakerButtons = [];
+    for (const m of this.config.media || []) {
+      if (this.room !== "home" && m.room !== this.room) continue;
+      const b = el("button", "speaker");
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      const pic = el("img", "speaker-photo");
+      pic.alt = "";
+      const kind = speakerKind(m);
+      const glyph = el("span", "speaker-glyph");
+      glyph.append(icon(kind.glyph));
+      bindPhoto(pic, photoUrl(kind.file), glyph);
+      b.append(
+        pic,
+        glyph,
+        el("span", "speaker-name", m.name.replace(/^Living room /, "")),
+      );
+      b.addEventListener("click", () => {
+        this.selectedMedia = m.entity;
+        this.update();
+      });
+      this.speakerButtons.push({ entity: m.entity, button: b });
+      speakers.append(b);
+    }
+    speakers.hidden = this.speakerButtons.length < 2;
+    card.append(speakers);
+    const display = el("div", "media-display");
+    const art = el("div", "album");
+    const image = el("img");
+    image.alt = "Current album artwork";
+    image.hidden = true;
+    const fallback = el("span", "album-fallback");
+    fallback.append(icon("mdi:music"));
+    art.append(image, fallback);
+    const text = el("div", "track");
+    this.mediaNodes.title = el("div", "track-title");
+    this.mediaNodes.artist = el("div", "track-artist");
+    text.append(this.mediaNodes.title, this.mediaNodes.artist);
+    display.append(art, text);
+    card.append(display);
+    this.mediaNodes.art = image;
+    this.mediaNodes.fallback = fallback;
+    const transport = el("div", "transport");
+    this.mediaNodes.previous = button(
+      "Previous track",
+      "mdi:skip-previous",
+      () => void this.media("media_previous_track"),
+    );
+    this.mediaNodes.play = button(
+      "Play / pause",
+      "mdi:play",
+      () => void this.media("media_play_pause"),
+      "play-button",
+    );
+    this.mediaNodes.next = button(
+      "Next track",
+      "mdi:skip-next",
+      () => void this.media("media_next_track"),
+    );
+    transport.append(
+      this.mediaNodes.previous,
+      this.mediaNodes.play,
+      this.mediaNodes.next,
+    );
+    card.append(transport);
+    const volume = el("div", "volume");
+    volume.append(icon("mdi:volume-low"));
+    const slider = el("input");
+    slider.type = "range";
+    slider.min = "0";
+    slider.max = "100";
+    slider.step = "1";
+    slider.setAttribute("aria-label", "Speaker volume");
+    const setVolume = throttle(
+      (v) =>
+        void this.data
+          ?.callService("media_player", "volume_set", {
+            entity_id: this.selectedMedia,
+            volume_level: v / 100,
+          })
+          .catch(() => {}),
+    );
+    slider.addEventListener("input", () => {
+      this.mediaNodes.volumeText.textContent = slider.value + "%";
+      setVolume(Number(slider.value));
+    });
+    slider.addEventListener("change", () =>
+      setVolume(Number(slider.value), true),
+    );
+    this.mediaNodes.volume = slider;
+    this.mediaNodes.volumeText = el("span", "volume-value");
+    volume.append(slider, this.mediaNodes.volumeText);
+    card.append(volume);
+    const info = el("button", "open-player", "Open player");
+    info.addEventListener("click", () => moreInfo(this, this.selectedMedia));
+    card.append(info);
+    return card;
+  }
+  private glance(
+    parent: HTMLElement,
+    name: string,
+    glyph: string,
+    id: string,
+    kind: string,
+  ) {
+    const card = el("button", "glance");
+    card.type = "button";
+    card.addEventListener("click", () => moreInfo(this, id));
+    const ico = el("span", "glance-icon");
+    ico.append(icon(glyph));
+    const text = el("div");
+    const state = el("div", "glance-state");
+    text.append(el("span", "glance-name", name), state);
+    const detail = el("span", "glance-detail");
+    card.append(ico, text, detail);
+    parent.append(card);
+    this.glanceNodes.push({ id, state, detail, kind });
+  }
   /** What the user just asked a light to be, shown at once and kept until Home Assistant reports it (or 4 s pass). */
-  private optimistic=new Map<string,{state:string,brightness?:number,until:number}>();
-  private entity(id?:string){const real=id?this.data?.states[id]:undefined;const o=id?this.optimistic.get(id):undefined;if(!o||!real)return real;const b=o.brightness;const settled=real.state===o.state&&(b===undefined||o.state!=='on'||Math.abs(Number(real.attributes.brightness||0)-b)<=3);if(settled||Date.now()>o.until){this.optimistic.delete(id!);return real;}return {...real,state:o.state,attributes:{...real.attributes,...(b!==undefined?{brightness:b}:{})}};}
-  private intend(id:string,state:'on'|'off',brightness?:number){this.optimistic.set(id,{state,brightness,until:Date.now()+4000});}
-  private async send(id:string,service:string,data:Record<string,unknown>={}){try{await this.data!.callService(id.split('.')[0],service,{entity_id:id,...data});}catch{this.optimistic.delete(id);this.nodes.error.textContent='That light did not respond. Please try again.';this.nodes.error.hidden=false;this.update();}}
-  private dimmers=new Map<string,(v:number,final?:boolean)=>void>();
-  private dim(id:string,pct:number,final=false){const wasOn=this.entity(id)?.state==='on';this.intend(id,'on',Math.round(pct*2.55));if(!wasOn)this.update();let d=this.dimmers.get(id);if(!d){d=throttle(v=>void this.send(id,'turn_on',{brightness_pct:v}));this.dimmers.set(id,d);}d(pct,final);if(final)this.update();}
-  /** Which room page shows each appliance card (all of them also appear on the overview). */
-  private place(card:'tv'|'coffee'|'dishwasher'|'vacuum'|'tesla'|'printer'|'network'){return this.config.placement?.[card]??({tv:'living_room',coffee:'kitchen',dishwasher:'kitchen',vacuum:'studio',tesla:'garage',printer:'studio',network:'hallway'} as const)[card];}
-  private tvEntity(){if(this.config.tv)return this.config.tv;return (this.config.media||[]).find(m=>/(^|[._ ])tv($|[._ ])/i.test(m.entity)||/\bTV\b/.test(m.name))?.entity;}
-  private dishPrefix(){return this.config.dishwasher?.match(/^sensor\.(.+)_operation_state$/)?.[1];}
-  private update(){if(!this.nodes.page)return;const dark=this.dark();this.nodes.page.classList.toggle('dark',dark);this.nodes.page.classList.toggle('light',!dark);this.nodes.page.style.colorScheme=dark?'dark':'light';const bd=BACKDROPS.some(([id])=>id===this.prefs.backdrop)?this.prefs.backdrop:'stone';for(const [id] of BACKDROPS)this.nodes.page.classList.toggle(`bd-${id}`,id===bd);for(const s of this.swatches){s.button.classList.toggle('selected',s.id===bd);s.button.setAttribute('aria-pressed',String(s.id===bd));}{const c=skyFor(new Date().getHours());const sky=this.nodes.sky;c.forEach((v,i)=>sky.style.setProperty(`--c${(i+1)%5}`,v));}this.nodes.theme.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');this.nodes.theme.title=dark?'Switch to light mode':'Switch to dark mode';if(this.coffee){this.coffee.setAttribute('appearance',dark?'dark':'light');if(this.data)this.coffee.hass=this.data;}if(this.tesla){this.tesla.setAttribute('appearance',dark?'dark':'light');if(this.data)this.tesla.hass=this.data;}if(this.vacuumCard){this.vacuumCard.setAttribute('appearance',dark?'dark':'light');if(this.data)this.vacuumCard.hass=this.data;}if(this.printerCard){this.printerCard.setAttribute('appearance',dark?'dark':'light');if(this.data)this.printerCard.hass=this.data;}if(this.networkCard){this.networkCard.setAttribute('appearance',dark?'dark':'light');if(this.data)this.networkCard.hass=this.data;}for(const c of [this.tvCard,this.dishCard,this.weatherCard]){if(!c)continue;c.setAttribute('appearance',dark?'dark':'light');if(this.data)c.hass=this.data;}const now=new Date();const locale=this.data?.locale?.language||navigator.language;this.nodes.date.textContent=new Intl.DateTimeFormat(locale,{weekday:'long',day:'numeric',month:'long'}).format(now);const hour=now.getHours();const title=this.room==='home'?`${hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'}${(n=>n?`, ${n}`:'')(this.config.name||this.data?.user?.name?.split(' ')[0]||'')}.`:(this.config.rooms||[]).find(r=>r.id===this.room)?.name||'Home';this.nodes.greeting.textContent=title;this.nodes.clock.textContent=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit'}).format(now);
-    const onCount=(this.config.lights||[]).filter(l=>this.entity(l.entity)?.state==='on').length;this.nodes.summary.textContent=!connected(this.data)?'Home Assistant is disconnected. Controls are unavailable.':this.room==='home'?`${onCount?`${onCount} ${onCount===1?'light is':'lights are'} on`:'All lights are off'}`:(()=>{const ls=(this.config.lights||[]).filter(l=>l.room===this.room);const on=ls.filter(l=>this.entity(l.entity)?.state==='on').length;const ms=(this.config.media||[]).filter(m=>m.room===this.room).length;return [ls.length?`${on?`${on} on`:'No lights on'} · ${ls.length} ${ls.length===1?'light':'lights'}`:'',ms?`${ms} ${ms===1?'speaker or screen':'speakers and screens'}`:''].filter(Boolean).join(' · ')||'Nothing connected here yet';})();this.nodes.connection.textContent=connected(this.data)?'Home Assistant':'Disconnected';for(const n of this.navs)n.count.textContent=n.id==='home'?'':String((this.config.lights||[]).filter(l=>l.room===n.id&&this.entity(l.entity)?.state==='on').length||'');
-    const weather=this.entity(this.config.weather);const weatherGlyph=weather?.state==='sunny'?'mdi:weather-sunny':weather?.state==='rainy'||weather?.state==='pouring'?'mdi:weather-rainy':weather?.state==='clear-night'?'mdi:weather-night':'mdi:weather-partly-cloudy';this.nodes.weather.replaceChildren(icon(weatherGlyph),el('span','weather-temperature',validStateNumber(weather?.attributes.temperature)?`${Math.round(Number(weather?.attributes.temperature))}${weather?.attributes.temperature_unit||'°C'}`:'—'),el('span','weather-description',({partlycloudy:'Partly cloudy','clear-night':'Clear night',lightning:'Thunderstorms','lightning-rainy':'Thunderstorms',snowy:'Snow',rainy:'Rain',pouring:'Heavy rain',snowy_rainy:'Sleet',windy:'Windy',fog:'Fog'} as Record<string,string>)[weather?.state||'']||readable(weather?.state)));(this.nodes.weather as HTMLButtonElement).disabled=!weather;
-    for(const tile of this.lightTiles){const e=this.entity(tile.config.entity);const online=connected(this.data)&&validState(e?.state);const on=e?.state==='on';const was=this.litBefore.get(tile.config.entity);this.litBefore.set(tile.config.entity,on);if(was===false&&on&&!matchMedia('(prefers-reduced-motion: reduce)').matches){tile.toggle.animate([{boxShadow:'0 0 0 0 rgba(255,182,72,.75)'},{boxShadow:'0 0 0 34px rgba(255,182,72,0)'}],{duration:900,easing:'cubic-bezier(.16,1,.3,1)'});tile.element.animate([{filter:'brightness(1.25)'},{filter:'brightness(1)'}],{duration:900,easing:'cubic-bezier(.16,1,.3,1)'});}tile.element.classList.toggle('on',on);tile.state.textContent=online?(on?(tile.range&&typeof e?.attributes.brightness==='number'&&e.attributes.brightness>0?Math.round(e.attributes.brightness/255*100)+'%':'On'):'Off'):'Unavailable';tile.toggle.disabled=!online;if(tile.door){const d=this.entity(tile.config.door)?.state;tile.door.textContent=d==='on'?'Door open':d==='off'?'Door closed':'';tile.door.hidden=!tile.door.textContent;tile.door.classList.toggle('open',d==='on');};tile.toggle.setAttribute('aria-label',`Turn ${tile.config.name} ${on?'off':'on'}`);tile.toggle.setAttribute('aria-pressed',String(on));if(tile.range){const supported=e?.attributes.supported_color_modes;const dimmable=Array.isArray(supported)?supported.some((m:string)=>m!=='onoff'):typeof e?.attributes.brightness==='number';const value=Math.round(Number(e?.attributes.brightness||0)/255*100);tile.range.disabled=!online||!dimmable;if(!tile.range.matches(':active'))tile.range.value=String(Math.max(1,value));tile.range.parentElement!.hidden=!dimmable;if(tile.level&&!tile.range.matches(':active'))tile.level.textContent=on?(value>0?value+'%':'On'):'Off';}}if(this.nodes.lightCount)this.nodes.lightCount.textContent=`${this.lightTiles.filter(t=>this.entity(t.config.entity)?.state==='on').length} on`;
-    if(this.mediaNodes.title){const e=this.entity(this.selectedMedia);const available=connected(this.data)&&validState(e?.state);const playing=e?.state==='playing';const hasContent=!!e?.attributes.media_title;this.mediaNodes.title.textContent=e?.attributes.media_title||(!available?'Unavailable':e?.state==='off'?'Player is off':'Nothing playing');this.mediaNodes.artist.textContent=e?.attributes.media_artist||e?.attributes.media_album_name||(this.config.media||[]).find(m=>m.entity===this.selectedMedia)?.name||'';for(const sb of this.speakerButtons){const on=sb.entity===this.selectedMedia;sb.button.classList.toggle('selected',on);sb.button.setAttribute('aria-checked',String(on));const st=this.entity(sb.entity)?.state;sb.button.classList.toggle('playing',st==='playing');}const pic=e?.attributes.entity_picture;const image=this.mediaNodes.art as HTMLImageElement;image.hidden=!pic;if(pic&&image.getAttribute('src')!==pic)image.src=pic;this.mediaNodes.fallback.hidden=!!pic;const features=Number(e?.attributes.supported_features||0);for(const [name,feature] of [['previous',16],['next',32],['play',playing?1:16384]] as const){const control=this.mediaNodes[name] as HTMLButtonElement;control.disabled=!available||this.pending.has(this.selectedMedia)||!(features&feature)||(!playing&&!hasContent&&e?.state!=='paused');}this.mediaNodes.play.replaceChildren(icon(playing?'mdi:pause':'mdi:play'));this.mediaNodes.play.setAttribute('aria-label',playing?'Pause playback':'Resume playback');const slider=this.mediaNodes.volume as HTMLInputElement;const volume=Math.round(Number(e?.attributes.volume_level||0)*100);slider.disabled=!available||!(features&4);if(this.root.activeElement!==slider&&!slider.matches(':active')){slider.value=String(volume);this.mediaNodes.volumeText.textContent=available?volume+'%':'—';}}
-    for(const g of this.glanceNodes){const e=this.entity(g.id);g.state.textContent=readable(e?.state);g.detail.textContent='';if(g.kind==='dishwasher'){const progress=this.entity(this.config.dishwasher_progress);if(e?.state?.toLowerCase().includes('run')&&validState(progress?.state))g.detail.textContent=progress!.state+'%';}if(g.kind==='vacuum'){const battery=e?.attributes.battery_level;g.state.textContent=readable(e?.state);g.detail.textContent=validStateNumber(battery)?battery+'%':'';}if(g.kind==='car'){g.state.textContent=validStateNumber(e?.state)?e!.state+'% battery':'Unavailable';g.detail.textContent=readable(this.entity(this.config.car_charging)?.state);}}this.renderActivities();this.renderRooms();fillRanges(this.root);
+  private optimistic = new Map<
+    string,
+    { state: string; brightness?: number; until: number }
+  >();
+  private entity(id?: string) {
+    const real = id ? this.data?.states[id] : undefined;
+    const o = id ? this.optimistic.get(id) : undefined;
+    if (!o || !real) return real;
+    const b = o.brightness;
+    const settled =
+      real.state === o.state &&
+      (b === undefined ||
+        o.state !== "on" ||
+        Math.abs(Number(real.attributes.brightness || 0) - b) <= 3);
+    if (settled || Date.now() > o.until) {
+      this.optimistic.delete(id!);
+      return real;
+    }
+    return {
+      ...real,
+      state: o.state,
+      attributes: {
+        ...real.attributes,
+        ...(b !== undefined ? { brightness: b } : {}),
+      },
+    };
   }
-  private async run(key:string,action:()=>Promise<unknown>){if(this.pending.has(key)||!connected(this.data))return;this.pending.add(key);this.nodes.error.hidden=true;this.update();try{await action();}catch{this.nodes.error.textContent='That control did not respond. Please try again.';this.nodes.error.hidden=false;}finally{this.pending.delete(key);this.update();}}
-  private async toggleLight(light:Light){const e=this.entity(light.entity);if(!validState(e?.state)||!connected(this.data))return;const on=e!.state!=='on';this.nodes.error.hidden=true;this.intend(light.entity,on?'on':'off');this.update();await this.send(light.entity,on?'turn_on':'turn_off');}
-  private async media(service:string){if(!validState(this.entity(this.selectedMedia)?.state))return;await this.run(this.selectedMedia,()=>this.data!.callService('media_player',service,{entity_id:this.selectedMedia}));}
+  private intend(id: string, state: "on" | "off", brightness?: number) {
+    this.optimistic.set(id, { state, brightness, until: Date.now() + 4000 });
+  }
+  private async send(
+    id: string,
+    service: string,
+    data: Record<string, unknown> = {},
+  ) {
+    try {
+      await this.data!.callService(id.split(".")[0], service, {
+        entity_id: id,
+        ...data,
+      });
+    } catch {
+      this.optimistic.delete(id);
+      this.nodes.error.textContent =
+        "That light did not respond. Please try again.";
+      this.nodes.error.hidden = false;
+      this.update();
+    }
+  }
+  private dimmers = new Map<string, (v: number, final?: boolean) => void>();
+  private dim(id: string, pct: number, final = false) {
+    const wasOn = this.entity(id)?.state === "on";
+    this.intend(id, "on", Math.round(pct * 2.55));
+    if (!wasOn) this.update();
+    let d = this.dimmers.get(id);
+    if (!d) {
+      d = throttle((v) => void this.send(id, "turn_on", { brightness_pct: v }));
+      this.dimmers.set(id, d);
+    }
+    d(pct, final);
+    if (final) this.update();
+  }
+  /** Which room page shows each appliance card (all of them also appear on the overview). */
+  private place(
+    card:Placeable
+  ) {
+    return (
+      this.config.placement?.[card] ??
+      (
+        {
+          tv: "living_room",
+          cameras: "front_yard",
+          dishwasher: "kitchen",
+          vacuum: "dining_room",
+          tesla: "garage",
+          printer: "office",
+          network: "hallway",
+        } as const
+      )[card]
+    );
+  }
+  private tvEntity() {
+    if (this.config.tv) return this.config.tv;
+    return (this.config.media || []).find(
+      (m) => /(^|[._ ])tv($|[._ ])/i.test(m.entity) || /\bTV\b/.test(m.name),
+    )?.entity;
+  }
+  private dishPrefix() {
+    return this.config.dishwasher?.match(/^sensor\.(.+)_operation_state$/)?.[1];
+  }
+  private update() {
+    if (!this.nodes.page) return;
+    const dark = this.dark();
+    this.nodes.page.classList.toggle("dark", dark);
+    this.nodes.page.classList.toggle("light", !dark);
+    this.nodes.page.style.colorScheme = dark ? "dark" : "light";
+    const bd = BACKDROPS.some(([id]) => id === this.prefs.backdrop)
+      ? this.prefs.backdrop
+      : "stone";
+    for (const [id] of BACKDROPS)
+      this.nodes.page.classList.toggle(`bd-${id}`, id === bd);
+    for (const s of this.swatches) {
+      s.button.classList.toggle("selected", s.id === bd);
+      s.button.setAttribute("aria-pressed", String(s.id === bd));
+    }
+    {
+      const c = skyFor(new Date().getHours());
+      const sky = this.nodes.sky;
+      c.forEach((v, i) => sky.style.setProperty(`--c${(i + 1) % 5}`, v));
+    }
+    this.nodes.theme.setAttribute(
+      "aria-label",
+      dark ? "Switch to light mode" : "Switch to dark mode",
+    );
+    this.nodes.theme.title = dark
+      ? "Switch to light mode"
+      : "Switch to dark mode";
+    if (this.tesla) {
+      this.tesla.setAttribute("appearance", dark ? "dark" : "light");
+      if (this.data) this.tesla.hass = this.data;
+    }
+    if (this.vacuumCard) {
+      this.vacuumCard.setAttribute("appearance", dark ? "dark" : "light");
+      if (this.data) this.vacuumCard.hass = this.data;
+    }
+    if (this.printerCard) {
+      this.printerCard.setAttribute("appearance", dark ? "dark" : "light");
+      if (this.data) this.printerCard.hass = this.data;
+    }
+    if (this.networkCard) {
+      this.networkCard.setAttribute("appearance", dark ? "dark" : "light");
+      if (this.data) this.networkCard.hass = this.data;
+    }
+    for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
+      if (!c) continue;
+      c.setAttribute("appearance", dark ? "dark" : "light");
+      if (this.data) c.hass = this.data;
+    }
+    const now = new Date();
+    const locale = this.data?.locale?.language || navigator.language;
+    this.nodes.date.textContent = new Intl.DateTimeFormat(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }).format(now);
+    const hour = now.getHours();
+    const title =
+      this.room === "home"
+        ? `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${((n) => (n ? `, ${n}` : ""))(this.config.name || this.data?.user?.name?.split(" ")[0] || "")}.`
+        : (this.config.rooms || []).find((r) => r.id === this.room)?.name ||
+          "Home";
+    this.nodes.greeting.textContent = title;
+    this.nodes.clock.textContent = new Intl.DateTimeFormat(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(now);
+    const onCount = (this.config.lights || []).filter(
+      (l) => this.entity(l.entity)?.state === "on",
+    ).length;
+    this.nodes.summary.textContent = !connected(this.data)
+      ? "Home Assistant is disconnected. Controls are unavailable."
+      : this.room === "home"
+        ? `${onCount ? `${onCount} ${onCount === 1 ? "light is" : "lights are"} on` : "All lights are off"}`
+        : (() => {
+            const ls = (this.config.lights || []).filter(
+              (l) => l.room === this.room,
+            );
+            const on = ls.filter(
+              (l) => this.entity(l.entity)?.state === "on",
+            ).length;
+            const ms = (this.config.media || []).filter(
+              (m) => m.room === this.room,
+            ).length;
+            return (
+              [
+                ls.length
+                  ? `${on ? `${on} on` : "No lights on"} · ${ls.length} ${ls.length === 1 ? "light" : "lights"}`
+                  : "",
+                ms
+                  ? `${ms} ${ms === 1 ? "speaker or screen" : "speakers and screens"}`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" · ") || "Nothing connected here yet"
+            );
+          })();
+    this.nodes.connection.textContent = connected(this.data)
+      ? "Home Assistant"
+      : "Disconnected";
+    for (const n of this.navs)
+      n.count.textContent =
+        n.id === "home"
+          ? ""
+          : String(
+              (this.config.lights || []).filter(
+                (l) => l.room === n.id && this.entity(l.entity)?.state === "on",
+              ).length || "",
+            );
+    const weather = this.entity(this.config.weather);
+    const weatherGlyph =
+      weather?.state === "sunny"
+        ? "mdi:weather-sunny"
+        : weather?.state === "rainy" || weather?.state === "pouring"
+          ? "mdi:weather-rainy"
+          : weather?.state === "clear-night"
+            ? "mdi:weather-night"
+            : "mdi:weather-partly-cloudy";
+    this.nodes.weather.replaceChildren(
+      icon(weatherGlyph),
+      el(
+        "span",
+        "weather-temperature",
+        validStateNumber(weather?.attributes.temperature)
+          ? `${Math.round(Number(weather?.attributes.temperature))}${weather?.attributes.temperature_unit || "°C"}`
+          : "—",
+      ),
+      el(
+        "span",
+        "weather-description",
+        (
+          {
+            partlycloudy: "Partly cloudy",
+            "clear-night": "Clear night",
+            lightning: "Thunderstorms",
+            "lightning-rainy": "Thunderstorms",
+            snowy: "Snow",
+            rainy: "Rain",
+            pouring: "Heavy rain",
+            snowy_rainy: "Sleet",
+            windy: "Windy",
+            fog: "Fog",
+          } as Record<string, string>
+        )[weather?.state || ""] || readable(weather?.state),
+      ),
+    );
+    (this.nodes.weather as HTMLButtonElement).disabled = !weather;
+    for (const tile of this.lightTiles) {
+      const e = this.entity(tile.config.entity);
+      const online = connected(this.data) && validState(e?.state);
+      const on = e?.state === "on";
+      const was = this.litBefore.get(tile.config.entity);
+      this.litBefore.set(tile.config.entity, on);
+      if (
+        was === false &&
+        on &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        tile.toggle.animate(
+          [
+            { boxShadow: "0 0 0 0 rgba(255,182,72,.75)" },
+            { boxShadow: "0 0 0 34px rgba(255,182,72,0)" },
+          ],
+          { duration: 900, easing: "cubic-bezier(.16,1,.3,1)" },
+        );
+        tile.element.animate(
+          [{ filter: "brightness(1.25)" }, { filter: "brightness(1)" }],
+          { duration: 900, easing: "cubic-bezier(.16,1,.3,1)" },
+        );
+      }
+      tile.element.classList.toggle("on", on);
+      tile.state.textContent = online
+        ? on
+          ? tile.range &&
+            typeof e?.attributes.brightness === "number" &&
+            e.attributes.brightness > 0
+            ? Math.round((e.attributes.brightness / 255) * 100) + "%"
+            : "On"
+          : "Off"
+        : "Unavailable";
+      tile.toggle.disabled = !online;
+      if (tile.door) {
+        const d = this.entity(tile.config.door)?.state;
+        tile.door.textContent =
+          d === "on" ? "Door open" : d === "off" ? "Door closed" : "";
+        tile.door.hidden = !tile.door.textContent;
+        tile.door.classList.toggle("open", d === "on");
+      }
+      tile.toggle.setAttribute(
+        "aria-label",
+        `Turn ${tile.config.name} ${on ? "off" : "on"}`,
+      );
+      tile.toggle.setAttribute("aria-pressed", String(on));
+      if (tile.range) {
+        const supported = e?.attributes.supported_color_modes;
+        const dimmable = Array.isArray(supported)
+          ? supported.some((m: string) => m !== "onoff")
+          : typeof e?.attributes.brightness === "number";
+        const value = Math.round(
+          (Number(e?.attributes.brightness || 0) / 255) * 100,
+        );
+        tile.range.disabled = !online || !dimmable;
+        if (!tile.range.matches(":active"))
+          tile.range.value = String(Math.max(1, value));
+        tile.range.parentElement!.hidden = !dimmable;
+        if (tile.level && !tile.range.matches(":active"))
+          tile.level.textContent = on
+            ? value > 0
+              ? value + "%"
+              : "On"
+            : "Off";
+      }
+    }
+    if (this.nodes.lightCount)
+      this.nodes.lightCount.textContent = `${this.lightTiles.filter((t) => this.entity(t.config.entity)?.state === "on").length} on`;
+    if (this.mediaNodes.title) {
+      const e = this.entity(this.selectedMedia);
+      const available = connected(this.data) && validState(e?.state);
+      const playing = e?.state === "playing";
+      const hasContent = !!e?.attributes.media_title;
+      this.mediaNodes.title.textContent =
+        e?.attributes.media_title ||
+        (!available
+          ? "Unavailable"
+          : e?.state === "off"
+            ? "Player is off"
+            : "Nothing playing");
+      this.mediaNodes.artist.textContent =
+        e?.attributes.media_artist ||
+        e?.attributes.media_album_name ||
+        (this.config.media || []).find((m) => m.entity === this.selectedMedia)
+          ?.name ||
+        "";
+      for (const sb of this.speakerButtons) {
+        const on = sb.entity === this.selectedMedia;
+        sb.button.classList.toggle("selected", on);
+        sb.button.setAttribute("aria-checked", String(on));
+        const st = this.entity(sb.entity)?.state;
+        sb.button.classList.toggle("playing", st === "playing");
+      }
+      const pic = e?.attributes.entity_picture;
+      const image = this.mediaNodes.art as HTMLImageElement;
+      image.hidden = !pic;
+      if (pic && image.getAttribute("src") !== pic) image.src = pic;
+      this.mediaNodes.fallback.hidden = !!pic;
+      const features = Number(e?.attributes.supported_features || 0);
+      for (const [name, feature] of [
+        ["previous", 16],
+        ["next", 32],
+        ["play", playing ? 1 : 16384],
+      ] as const) {
+        const control = this.mediaNodes[name] as HTMLButtonElement;
+        control.disabled =
+          !available ||
+          this.pending.has(this.selectedMedia) ||
+          !(features & feature) ||
+          (!playing && !hasContent && e?.state !== "paused");
+      }
+      this.mediaNodes.play.replaceChildren(
+        icon(playing ? "mdi:pause" : "mdi:play"),
+      );
+      this.mediaNodes.play.setAttribute(
+        "aria-label",
+        playing ? "Pause playback" : "Resume playback",
+      );
+      const slider = this.mediaNodes.volume as HTMLInputElement;
+      const volume = Math.round(Number(e?.attributes.volume_level || 0) * 100);
+      slider.disabled = !available || !(features & 4);
+      if (this.root.activeElement !== slider && !slider.matches(":active")) {
+        slider.value = String(volume);
+        this.mediaNodes.volumeText.textContent = available ? volume + "%" : "—";
+      }
+    }
+    for (const g of this.glanceNodes) {
+      const e = this.entity(g.id);
+      g.state.textContent = readable(e?.state);
+      g.detail.textContent = "";
+      if (g.kind === "dishwasher") {
+        const progress = this.entity(this.config.dishwasher_progress);
+        if (
+          e?.state?.toLowerCase().includes("run") &&
+          validState(progress?.state)
+        )
+          g.detail.textContent = progress!.state + "%";
+      }
+      if (g.kind === "vacuum") {
+        const battery = e?.attributes.battery_level;
+        g.state.textContent = readable(e?.state);
+        g.detail.textContent = validStateNumber(battery) ? battery + "%" : "";
+      }
+      if (g.kind === "car") {
+        g.state.textContent = validStateNumber(e?.state)
+          ? e!.state + "% battery"
+          : "Unavailable";
+        g.detail.textContent = readable(
+          this.entity(this.config.car_charging)?.state,
+        );
+      }
+    }
+    this.renderActivities();
+    this.renderRooms();
+    fillRanges(this.root);
+  }
+  private async run(key: string, action: () => Promise<unknown>) {
+    if (this.pending.has(key) || !connected(this.data)) return;
+    this.pending.add(key);
+    this.nodes.error.hidden = true;
+    this.update();
+    try {
+      await action();
+    } catch {
+      this.nodes.error.textContent =
+        "That control did not respond. Please try again.";
+      this.nodes.error.hidden = false;
+    } finally {
+      this.pending.delete(key);
+      this.update();
+    }
+  }
+  private async toggleLight(light: Light) {
+    const e = this.entity(light.entity);
+    if (!validState(e?.state) || !connected(this.data)) return;
+    const on = e!.state !== "on";
+    this.nodes.error.hidden = true;
+    this.intend(light.entity, on ? "on" : "off");
+    this.update();
+    await this.send(light.entity, on ? "turn_on" : "turn_off");
+  }
+  private async media(service: string) {
+    if (!validState(this.entity(this.selectedMedia)?.state)) return;
+    await this.run(this.selectedMedia, () =>
+      this.data!.callService("media_player", service, {
+        entity_id: this.selectedMedia,
+      }),
+    );
+  }
 }
-function validState(s?:string){return !!s&&s!=='unknown'&&s!=='unavailable';}function validStateNumber(value:unknown){return value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));}
+function validState(s?: string) {
+  return !!s && s !== "unknown" && s !== "unavailable";
+}
+function validStateNumber(value: unknown) {
+  return (
+    value !== null &&
+    value !== undefined &&
+    value !== "" &&
+    Number.isFinite(Number(value))
+  );
+}
