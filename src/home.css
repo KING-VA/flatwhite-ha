@@ -302,11 +302,11 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .compact .bento:not(.room-page):has(> flatwhite-network-card) > .lights-section { grid-column: 1 / -1; }
 /* No TV or player cards in mobile mode. */
 .compact .bento > .media-card, .compact .bento > flatwhite-tv-card { display: none; }
-/* Order: cameras, rooms, weather, network, lights, then the rest. */
+/* Order: cameras, weather, network, rooms, lights, then the rest. */
 .compact .bento > flatwhite-camera-card { order: 1; }
-.compact .bento > .rooms-card { order: 2; }
-.compact .bento > flatwhite-weather-card { order: 3; }
-.compact .bento > flatwhite-network-card { order: 4; }
+.compact .bento > flatwhite-weather-card { order: 2; }
+.compact .bento > flatwhite-network-card { order: 3; }
+.compact .bento > .rooms-card { order: 4; }
 .compact .bento > .lights-section { order: 5; }
 /* Rooms: a compact wrapping row of chips (tap to open; the count shows lights on). */
 .compact .bento > .rooms-card { height: auto; min-height: 0; padding: 8px 10px; border-radius: 22px; }
