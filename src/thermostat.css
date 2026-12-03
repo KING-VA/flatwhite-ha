@@ -1,0 +1,43 @@
+:host { display: block; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+button:disabled { cursor: default; opacity: .35; }
+[hidden] { display: none !important; }
+
+.thermo { display: flex; flex-wrap: wrap; gap: 10px; color: var(--fg); }
+.unit {
+  position: relative; isolation: isolate; flex: none; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; max-width: 100%;
+  background: var(--glass); -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
+  box-shadow: inset 0 0 0 1px var(--rim-low), inset 0 1px 0 var(--rim-soft), 0 2px 4px -1px var(--contact), 0 14px 30px -14px var(--drop);
+}
+.unit-main { -webkit-appearance: none; appearance: none; border: 0; background: none; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 0; text-align: left; max-width: 280px; min-width: 0; color: inherit; }
+.glyph { width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--tone, #8e8e93); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 16px -6px var(--tone, transparent); transition: background .4s ease; }
+.glyph ha-icon { --mdc-icon-size: 24px; }
+.text { display: grid; min-width: 0; }
+.row { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 650; letter-spacing: -.015em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hum { display: inline-flex; align-items: center; color: var(--muted); font-weight: 600; }
+.hum ha-icon { --mdc-icon-size: 15px; margin-right: -1px; color: var(--water); }
+.status { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
+.active .status { color: var(--tone); font-weight: 650; }
+.offline { opacity: .6; }
+.stepper { display: flex; gap: 4px; margin-right: 2px; }
+.step { -webkit-appearance: none; appearance: none; width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--well); color: var(--fg); box-shadow: inset 0 0 0 1px var(--rim-low); transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+.step ha-icon { --mdc-icon-size: 20px; }
+.step:active:not(:disabled) { transform: scale(.88); }
+@media (hover: hover) { .step:hover:not(:disabled) { background: var(--well-hover); } }
+
+/* The name only shows on its own in mobile mode; the full layout folds it into the detail line. */
+.name { display: none; }
+
+/* Mobile mode: just the current temperature and humidity. */
+:host([compact]) .thermo { gap: 6px; flex-wrap: nowrap; }
+:host([compact]) .unit { padding: 4px; }
+:host([compact]) .glyph { width: 34px; height: 34px; }
+:host([compact]) .glyph ha-icon { --mdc-icon-size: 19px; }
+:host([compact]) .unit-main { gap: 8px; padding-right: 10px; }
+:host([compact]) .status, :host([compact]) .stepper { display: none; }
+:host([compact]) .row { font-size: 16px; }
+:host([compact]) .name { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; text-transform: capitalize; }
+
+@media (prefers-reduced-transparency: reduce) { .unit { -webkit-backdrop-filter: none; backdrop-filter: none; } }

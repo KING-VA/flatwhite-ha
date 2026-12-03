@@ -39,6 +39,7 @@
 **Around the house**
 
 - **Happening now**: live capsules that only appear when something is going on: lights on, music playing, a wash running, the car charging, a print running, a door left open.
+- **Thermostats**: a quick-glance strip at the top of every page with temperature, humidity, what the system is doing and a − / + setpoint stepper.
 - **Weather**: now, the next hours, and the week as temperature-range bars on one shared scale.
 - **Rooms**: every room with what's happening there. Tap to open it, or switch all its lights at once.
 - **Lights**: a glass tile per light that glows when it's on, with a capsule brightness slider and an optional door sensor (for wardrobes and cupboards).
@@ -117,6 +118,9 @@ media:
   - { entity: media_player.tv, name: TV, room: living_room }
 tesla: { prefix: my_model_3, name: Model 3 }     # entity prefix, e.g. sensor.my_model_3_battery_level
 vacuum: vacuum.my_robot
+thermostats:                    # pinned at the top of every page; mobile mode shows just temp + humidity
+  - { entity: climate.downstairs, name: Downstairs }
+  - { entity: climate.upstairs, name: Upstairs, humidity: sensor.upstairs_humidity }   # optional humidity sensor if the thermostat has none
 printer: { prefix: p1s_01p00a000000000 }   # Bambu Lab entity prefix, e.g. sensor.p1s_…_print_status
 network:
   ping: binary_sensor.1_1_1_1   # Ping integration (enable its round-trip and packet-loss sensors)

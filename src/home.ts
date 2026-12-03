@@ -6,6 +6,7 @@ import { FlatwhiteTvCard } from "./tv";
 import { FlatwhiteDishwasherCard } from "./dishwasher";
 import { FlatwhitePrinterCard } from "./printer";
 import { FlatwhiteNetworkCard, type NetworkConfig } from "./network";
+import { FlatwhiteThermostatCard, type ThermostatItem } from "./thermostat";
 import {
   el,
   icon,
@@ -89,6 +90,7 @@ interface HomeConfig {
   >;
   printer?: { prefix: string; name?: string };
   network?: NetworkConfig;
+  thermostats?: (ThermostatItem | string)[];
   name?: string;
   photos?: string;
   daily?: string;
@@ -134,6 +136,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
   private vacuumCard?: FlatwhiteVacuumCard;
   private printerCard?: FlatwhitePrinterCard;
   private networkCard?: FlatwhiteNetworkCard;
+  private thermoCard?: FlatwhiteThermostatCard;
   private tvCard?: FlatwhiteTvCard;
   private dishCard?: FlatwhiteDishwasherCard;
   private selectedMedia = "";
@@ -399,7 +402,22 @@ export class FlatwhiteHomeCard extends HTMLElement {
     this.nodes.activities = el("section", "activities");
     this.nodes.activities.setAttribute("aria-label", "Happening now");
     this.actSig = "";
-    main.append(this.nodes.activities);
+    // Thermostats are pinned at the start of the live strip on every page; activities scroll beside them.
+    this.nodes.top = el("div", "top");
+    this.thermoCard = undefined;
+    if ((this.config.thermostats || []).length) {
+      try {
+        this.thermoCard = new FlatwhiteThermostatCard();
+        this.thermoCard.setConfig({ thermostats: this.config.thermostats! });
+        if (this.data) this.thermoCard.hass = this.data;
+        this.thermoCard.classList.add("thermostats");
+        this.nodes.top.append(this.thermoCard);
+      } catch {
+        this.thermoCard = undefined;
+      }
+    }
+    this.nodes.top.append(this.nodes.activities);
+    main.append(this.nodes.top);
     const bento = el("div", "bento");
     main.append(bento);
     const home = this.room === "home";
@@ -1473,7 +1491,11 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.networkCard.setAttribute("appearance", dark ? "dark" : "light");
       if (this.data) this.networkCard.hass = this.data;
     }
-    for (const c of [this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
+    if (this.thermoCard) {
+      this.thermoCard.setAttribute("appearance", dark ? "dark" : "light");
+      if (this.data) this.thermoCard.hass = this.data;
+    }
+    for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
       c?.toggleAttribute("compact", this.compact());
     for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
       if (!c) continue;

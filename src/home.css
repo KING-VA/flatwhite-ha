@@ -376,7 +376,12 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .media-display { margin: 20px 0 18px; }
 
 /* ---------- Live activities ---------- */
-.activities { display: flex; gap: 10px; margin: -8px 0 24px; overflow-x: auto; padding: 4px 4px 12px; scrollbar-width: none; }
+/* The top strip: thermostats pinned first, live activities scrolling beside them. */
+.top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 10px; margin: -8px 0 24px; }
+.top:not(:has(> :not([hidden]))) { display: none; }
+.top > .thermostats { flex: none; max-width: 100%; padding: 4px 4px 12px; }
+.top > .activities { flex: 1 1 220px; min-width: 0; margin: 0; }
+.activities { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 12px; scrollbar-width: none; }
 .activities::-webkit-scrollbar { display: none; }
 .activity {
   position: relative; isolation: isolate; flex: none; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;

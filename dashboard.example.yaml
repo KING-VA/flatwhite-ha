@@ -28,6 +28,9 @@ views:
           - { entity: media_player.homepod_mini, name: HomePod mini, room: bedroom }
         tesla: { prefix: my_model_3, name: Model 3 }
         vacuum: vacuum.my_robot
+        thermostats:                   # pinned at the top of every page
+          - { entity: climate.downstairs, name: Downstairs }
+          - { entity: climate.upstairs, name: Upstairs }
         dishwasher: sensor.dishwasher_operation_state
         cameras:                       # shown as a card on Home and in each camera's room
           - { entity: camera.front_door, name: Front Door, room: front_yard, motion: binary_sensor.front_door_motion }
