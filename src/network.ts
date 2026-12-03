@@ -23,7 +23,19 @@ export interface NetworkConfig {
   speedtest?: string;
   /** TechnitiumDNS integration prefix (its server name), e.g. "home_dns" for switch.home_dns_enable_ad_blocking. */
   dns?: string;
+  /** Pi-hole switches grouped under one card: a master toggle turns them all off (or on) together. */
+  pihole?: PiholeConfig;
   devices?: NetworkDevice[];
+}
+export interface PiholeSwitch {
+  /** The Pi-hole switch entity, e.g. switch.pi_hole. */
+  entity: string;
+  name?: string;
+}
+export interface PiholeConfig {
+  name?: string;
+  /** Entity ids, or { entity, name } objects. */
+  switches: (string | PiholeSwitch)[];
 }
 
 const ONLINE_MS = 5 * 60 * 1000;
@@ -43,6 +55,7 @@ export class FlatwhiteNetworkCard extends HTMLElement {
   private data?: Hass;
   private nodes: Record<string, HTMLElement> = {};
   private rows: { device: NetworkDevice; row: HTMLElement; sub: HTMLElement; dot: HTMLElement }[] = [];
+  private pihole: { entity: string; row: HTMLElement; name: HTMLElement; toggle: HTMLButtonElement }[] = [];
   private tick?: ReturnType<typeof setInterval>;
   private testing = 0;
   private busy = false;
@@ -145,6 +158,47 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     dns.append(dIcon, dText, this.nodes.pause, this.nodes.toggle);
     this.nodes.dns = dns;
 
+    // Pi-hole: a master toggle plus one row per switch.
+    const ph = el('section', 'pihole');
+    const phHead = el('div', 'dns');
+    const phIcon = el('span', 'dns-icon');
+    phIcon.append(icon('mdi:pi-hole'));
+    const phText = el('div', 'dns-text');
+    this.nodes.phTitle = el('span', 'dns-title');
+    this.nodes.phSub = el('span', 'dns-sub');
+    phText.append(this.nodes.phTitle, this.nodes.phSub);
+    this.nodes.phMaster = el('button', 'toggle');
+    const master = this.nodes.phMaster as HTMLButtonElement;
+    master.type = 'button';
+    master.setAttribute('role', 'switch');
+    master.setAttribute('aria-label', 'All Pi-hole switches');
+    master.append(el('span', 'knob'));
+    master.addEventListener('click', () => {
+      const anyOn = this.pihole.some((p) => this.s(p.entity)?.state === 'on');
+      void this.callAll(anyOn ? 'turn_off' : 'turn_on');
+    });
+    phHead.append(phIcon, phText, master);
+    this.nodes.phHead = phHead;
+    const phList = el('ul', 'ph-list');
+    this.pihole = (this.config.pihole?.switches ?? []).map((sw) => {
+      const cfg = typeof sw === 'string' ? { entity: sw } : sw;
+      const row = el('li', 'ph-row');
+      const name = el('span', 'ph-name');
+      const toggle = el('button', 'toggle small') as HTMLButtonElement;
+      toggle.type = 'button';
+      toggle.setAttribute('role', 'switch');
+      toggle.append(el('span', 'knob'));
+      toggle.addEventListener('click', () => {
+        const on = this.s(cfg.entity)?.state === 'on';
+        void this.call('switch', on ? 'turn_off' : 'turn_on', { entity_id: cfg.entity });
+      });
+      row.append(name, toggle);
+      phList.append(row);
+      return { entity: cfg.entity, row, name, toggle, label: cfg.name } as any;
+    });
+    ph.append(phHead, phList);
+    this.nodes.pihole = ph;
+
     // Tailscale devices.
     const ts = el('section', 'tailscale');
     const tsHead = el('div', 'section-head');
@@ -167,7 +221,12 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     ts.append(tsHead, list);
     this.nodes.tailscale = ts;
 
-    card.append(head, speed, dns, ts);
+    // Mobile mode: a one-glance summary in place of the full sections.
+    const brief = el('section', 'brief');
+    for (const k of ['briefSpeed', 'briefDns', 'briefTs']) { this.nodes[k] = el('span', 'brief-chip'); brief.append(this.nodes[k]); }
+    this.nodes.brief = brief;
+
+    card.append(head, brief, speed, dns, ph, ts);
     this.root.replaceChildren(style, card);
     this.applyAppearance();
   }
@@ -177,6 +236,16 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     this.busy = true;
     this.update();
     try { await this.data.callService(domain, service, data); } catch { /* the state shows the outcome */ }
+    finally { this.busy = false; this.update(); }
+  }
+
+  private async callAll(service: 'turn_on' | 'turn_off') {
+    if (this.busy || !this.data) return;
+    this.busy = true;
+    this.update();
+    try {
+      await Promise.all(this.pihole.filter((p) => this.s(p.entity)).map((p) => this.data!.callService('switch', service, { entity_id: p.entity })));
+    } catch { /* the state shows the outcome */ }
     finally { this.busy = false; this.update(); }
   }
 
@@ -246,6 +315,33 @@ export class FlatwhiteNetworkCard extends HTMLElement {
       (n.pause as HTMLButtonElement).disabled = this.busy;
     }
 
+    // Pi-hole.
+    const present = this.pihole.filter((p) => this.s(p.entity));
+    n.pihole.hidden = !present.length;
+    if (present.length) {
+      const cfgs = this.config.pihole!.switches;
+      let on = 0;
+      this.pihole.forEach((p, i) => {
+        const e = this.s(p.entity);
+        p.row.hidden = !e;
+        if (!e) return;
+        const c = cfgs[i];
+        p.name.textContent = (typeof c === 'string' ? '' : c.name) || e.attributes.friendly_name as string || p.entity;
+        const isOn = e.state === 'on';
+        if (isOn) on++;
+        p.toggle.classList.toggle('on', isOn);
+        p.toggle.setAttribute('aria-checked', String(isOn));
+        p.toggle.setAttribute('aria-label', p.name.textContent);
+        p.toggle.disabled = this.busy || e.state === 'unavailable';
+      });
+      n.phTitle.textContent = this.config.pihole?.name || 'Pi-hole';
+      n.phSub.textContent = on === present.length ? 'Blocking on' : on === 0 ? 'Blocking off' : `${on} of ${present.length} on`;
+      n.phHead.classList.toggle('off', on === 0);
+      n.phMaster.classList.toggle('on', on > 0);
+      n.phMaster.setAttribute('aria-checked', String(on > 0));
+      (n.phMaster as HTMLButtonElement).disabled = this.busy;
+    }
+
     // Tailscale.
     let online = 0, shown = 0;
     for (const r of this.rows) {
@@ -273,5 +369,16 @@ export class FlatwhiteNetworkCard extends HTMLElement {
     }
     n.tailscale.hidden = !shown;
     n.tsSummary.textContent = shown ? `${online} of ${shown} online` : '';
+
+    // Summary chips (mobile mode).
+    const num = (k: string) => Number(this.s(`sensor.${sp}_${k}`)?.state);
+    const f = (v: number) => (v >= 100 ? String(Math.round(v)) : v.toFixed(1));
+    n.briefSpeed.textContent = dl ? `↓ ${Number.isFinite(num('download')) ? f(num('download')) : '–'} · ↑ ${Number.isFinite(num('upload')) ? f(num('upload')) : '–'} Mb/s` : '';
+    n.briefSpeed.hidden = !dl;
+    n.briefDns.textContent = sw ? (sw.state === 'on' ? 'Ads blocked' : 'Ads allowed') : '';
+    n.briefDns.classList.toggle('off', !!sw && sw.state !== 'on');
+    n.briefDns.hidden = !sw;
+    n.briefTs.textContent = shown ? `Tailscale ${online}/${shown}` : '';
+    n.briefTs.hidden = !shown;
   }
 }

@@ -122,6 +122,11 @@ network:
   ping: binary_sensor.1_1_1_1   # Ping integration (enable its round-trip and packet-loss sensors)
   speedtest: speedtest          # Speedtest.net prefix: sensor.speedtest_download etc.
   dns: home_dns                 # TechnitiumDNS server name: switch.home_dns_enable_ad_blocking etc.
+  pihole:                       # several Pi-hole switches under one card; the master toggle flips them all
+    name: Pi-hole
+    switches:
+      - { entity: switch.pi_hole, name: Primary }
+      - switch.pi_hole_2
   devices:                      # Tailscale integration entity prefixes
     - { prefix: my_server, name: Server, icon: mdi:server, role: Exit node · DNS }
     - { prefix: my_iphone, name: iPhone, icon: mdi:cellphone }

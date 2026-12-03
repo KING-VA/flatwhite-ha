@@ -350,7 +350,18 @@ export class FlatwhiteHomeCard extends HTMLElement {
       "theme-button",
     );
     this.nodes.theme = theme;
-    rail.append(theme, el("span", "rail-divider"));
+    const compact = button(
+      "Mobile mode",
+      "mdi:cellphone",
+      () => {
+        this.prefs.compact = this.compact() ? "off" : "on";
+        savePrefs("flatwhite-home", this.prefs);
+        this.update();
+      },
+      "theme-button",
+    );
+    this.nodes.compact = compact;
+    rail.append(theme, compact, el("span", "rail-divider"));
     for (const [id, label] of BACKDROPS) {
       const b = el("button", `swatch swatch-${id}`);
       b.type = "button";
@@ -1403,12 +1414,28 @@ export class FlatwhiteHomeCard extends HTMLElement {
   private dishPrefix() {
     return this.config.dishwasher?.match(/^sensor\.(.+)_operation_state$/)?.[1];
   }
+  /** Mobile mode: the user's saved choice, else automatic on tablet/phone-sized screens. */
+  private compact() {
+    if (this.prefs.compact === "on") return true;
+    if (this.prefs.compact === "off") return false;
+    return matchMedia("(max-width: 1024px)").matches;
+  }
   private update() {
     if (!this.nodes.page) return;
     const dark = this.dark();
     this.nodes.page.classList.toggle("dark", dark);
     this.nodes.page.classList.toggle("light", !dark);
     this.nodes.page.style.colorScheme = dark ? "dark" : "light";
+    {
+      const c = this.compact();
+      this.nodes.page.classList.toggle("compact", c);
+      this.nodes.compact?.setAttribute("aria-pressed", String(c));
+      this.nodes.compact?.classList.toggle("on", c);
+      if (this.nodes.compact)
+        this.nodes.compact.title = c
+          ? "Mobile mode on: switch to full layout"
+          : "Switch to mobile mode";
+    }
     const bd = BACKDROPS.some(([id]) => id === this.prefs.backdrop)
       ? this.prefs.backdrop
       : "stone";
@@ -1446,6 +1473,8 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.networkCard.setAttribute("appearance", dark ? "dark" : "light");
       if (this.data) this.networkCard.hass = this.data;
     }
+    for (const c of [this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
+      c?.toggleAttribute("compact", this.compact());
     for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
       if (!c) continue;
       c.setAttribute("appearance", dark ? "dark" : "light");
