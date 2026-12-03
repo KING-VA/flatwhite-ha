@@ -90,6 +90,9 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 :host([compact]) .glyph ha-icon { --mdc-icon-size: 17px; }
 :host([compact]) header { gap: 10px; align-items: center; }
 :host([compact]) .brief { display: flex; flex-wrap: wrap; gap: 6px; }
-:host([compact]) .speed, :host([compact]) .dns, :host([compact]) .pihole, :host([compact]) .tailscale { display: none; }
+:host([compact]) .speed, :host([compact]) .dns, :host([compact]) .tailscale, :host([compact]) .ph-list { display: none; }
+:host([compact]) .dns { padding: 5px 8px 5px 6px; }
+:host([compact]) .pihole .dns { display: flex; }
+:host([compact]) .dns-icon { width: 28px; height: 28px; }
 .brief-chip { font-size: 12px; font-weight: 650; padding: 5px 10px; border-radius: 999px; background: var(--well); box-shadow: inset 0 0 0 1px var(--rim-low); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .brief-chip.off { color: var(--warn, #ff9f0a); }
