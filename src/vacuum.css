@@ -21,6 +21,8 @@ ha-icon { --mdc-icon-size: 18px; }
   min-height: 356px;
   display: grid;
   grid-template-rows: auto minmax(280px, 1fr) auto auto auto auto auto;
+  grid-auto-rows: auto;
+  touch-action: pan-y;
   gap: 12px;
   padding: 22px;
   color: var(--fg);
@@ -137,3 +139,31 @@ h3 { margin: 0; font-size: 14px; font-weight: 650; }
 .bars i { flex: 1; height: 4px; border-radius: 999px; background: var(--track); transition: background-color .25s ease; }
 .bars i.on { background: var(--active); box-shadow: 0 0 6px -1px var(--glow); }
 .settings[hidden], .setting[hidden] { display: none; }
+
+/* Pager dots for multiple vacuums */
+.pager { display: flex; justify-content: center; gap: 4px; }
+.pager[hidden] { display: none; }
+.dot { -webkit-appearance: none; appearance: none; border: 0; background: none; padding: 7px 4px; cursor: pointer; }
+.dot::before { content: ''; display: block; width: 7px; height: 7px; border-radius: 999px; background: var(--track); transition: width .25s ease, background-color .25s ease; }
+.dot.on::before { width: 20px; background: var(--active); }
+.slide-next { animation: slide-next .28s ease; }
+.slide-prev { animation: slide-prev .28s ease; }
+@keyframes slide-next { from { opacity: .4; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slide-prev { from { opacity: .4; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .slide-next, .slide-prev { animation: none; } }
+
+/* Narrow cards (mobile mode): everything shrinks to fit inside the card instead of spilling out. */
+@container (max-width: 400px) {
+  .vacuum { padding: 16px; gap: 10px; border-radius: 24px; grid-template-rows: auto minmax(200px, 1fr) auto auto auto auto auto; min-height: 0; overflow: hidden; }
+  header { gap: 8px; }
+  h2 { font-size: 19px; }
+  .status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .product { height: 56px; margin: -4px 0; max-width: 30%; object-fit: contain; flex: none; }
+  .map { min-height: 200px; max-height: 320px; border-radius: 18px; }
+  .rooms-head, .rooms, .modes, .settings, .actions { min-width: 0; }
+  .setting { padding: 8px 9px 9px; border-radius: 15px; }
+  .setting-top { gap: 4px; font-size: 11px; }
+  .setting-top .setting-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .setting-value { font-size: 13px; }
+  .primary, .secondary { padding: 11px 8px; font-size: 13px; min-width: 0; }
+}

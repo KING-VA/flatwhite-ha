@@ -40,6 +40,7 @@
 
 - **Happening now**: live capsules that only appear when something is going on: lights on, music playing, a wash running, the car charging, a print running, a door left open.
 - **Thermostats**: a quick-glance strip at the top of every page with temperature, humidity, what the system is doing and a − / + setpoint stepper.
+- **Air purifier**: an on/off switch, mode selector, the gas sensor and its level, filter life and ambient brightness.
 - **Weather**: now, the next hours, and the week as temperature-range bars on one shared scale.
 - **Rooms**: every room with what's happening there. Tap to open it, or switch all its lights at once.
 - **Lights**: a glass tile per light that glows when it's on, with a capsule brightness slider and an optional door sensor (for wardrobes and cupboards).
@@ -50,7 +51,7 @@
 
 - **Dishwasher** (Home Connect): progress ring, finish time, programs and options.
 - **Tesla** (Tesla Fleet): battery arc, range, lock, climate, sentry, frunk. While the car sleeps it shows the last known values instead of "unknown".
-- **Robot vacuum** (Dreame / Mova): live map where you **tap rooms to clean just those**, plus suction, water and route.
+- **Robot vacuum** (Dreame / Mova): live map where you **tap rooms to clean just those**, plus suction, water and route. With several vacuums, swipe the card to switch.
 - **3D printer** (Bambu Lab): live camera while printing, progress and layers, temperatures and AMS filament colours.
 
 **Network**
@@ -117,10 +118,16 @@ media:
   - { entity: media_player.sonos_one, name: Sonos One, room: living_room }
   - { entity: media_player.tv, name: TV, room: living_room }
 tesla: { prefix: my_model_3, name: Model 3 }     # entity prefix, e.g. sensor.my_model_3_battery_level
-vacuum: vacuum.my_robot
+vacuum: vacuum.my_robot           # or a list of several: swipe the card (or tap the dots) to switch
 thermostats:                    # pinned at the top of every page; mobile mode shows just temp + humidity
   - { entity: climate.downstairs, name: Downstairs }
   - { entity: climate.upstairs, name: Upstairs, humidity: sensor.upstairs_humidity }   # optional humidity sensor if the thermostat has none
+air_purifier:                   # fan entity (its preset modes show as a mode selector) plus optional sensors
+  entity: fan.air_purifier
+  gas: sensor.air_purifier_gas_sensor
+  gas_level: sensor.air_purifier_gas_sensor_level
+  filter: sensor.air_purifier_filter_life
+  brightness: sensor.air_purifier_ambient_brightness
 printer: { prefix: p1s_01p00a000000000 }   # Bambu Lab entity prefix, e.g. sensor.p1s_…_print_status
 network:
   ping: binary_sensor.1_1_1_1   # Ping integration (enable its round-trip and packet-loss sensors)
@@ -142,6 +149,7 @@ placement:                     # which room page shows each appliance (all appea
   tesla: garage
   printer: studio
   network: hallway
+  air_purifier: living_room
 daily: https://example.com     # optional: a site serving latest.webp + history.json for the TV screen
 tv_screen: { left: 0.8, top: 1.7, width: 98.3, height: 90.2 }   # % of tv.webp
 photos: /local/flatwhite-home/photos

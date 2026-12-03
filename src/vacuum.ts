@@ -13,6 +13,8 @@ export interface VacuumConfig {
   type?: string;
   entity: string;
   name?: string;
+  /** Several vacuums: swipe the card (or tap the dots at the bottom) to switch between them. */
+  entities?: { entity: string; name?: string }[];
 }
 
 interface Room { id: number; name: string; icon?: string }
@@ -59,13 +61,20 @@ export class FlatwhiteVacuumCard extends HTMLElement {
   private selected = new Set<number>();
   private busy = false;
   private mapSrc = '';
+  private fleet: { entity: string; name?: string }[] = [];
+  private active = 0;
 
   static get observedAttributes() { return ['appearance']; }
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: VacuumConfig) {
-    if (!config.entity?.startsWith('vacuum.')) throw new Error('Select a vacuum entity.');
-    this.config = { ...config };
+    const list = (config.entities ?? []).filter((v) => v?.entity?.startsWith('vacuum.'));
+    const entity = config.entity?.startsWith('vacuum.') ? config.entity : list[0]?.entity;
+    if (!entity) throw new Error('Select a vacuum entity.');
+    this.fleet = list.length ? list : [{ entity, name: config.name }];
+    this.config = { ...config, entity, entities: list };
+    this.active = Math.max(0, this.fleet.findIndex((v) => v.entity === this.config.entity));
+    this.config.entity = this.fleet[this.active].entity;
     this.build();
     this.update();
   }
@@ -175,13 +184,58 @@ export class FlatwhiteVacuumCard extends HTMLElement {
     this.nodes.dock.addEventListener('click', () => void this.call('vacuum', 'return_to_base', { entity_id: this.config.entity }));
     actions.append(this.nodes.primary, this.nodes.dock);
 
+    // Pager: one dot per vacuum, only when there are several. Swiping the card moves between them too.
+    const pager = el('div', 'pager');
+    pager.setAttribute('role', 'tablist');
+    pager.setAttribute('aria-label', 'Vacuums');
+    this.nodes.pager = pager;
+    this.bindSwipe(card);
+
     this.nodes.error = el('p', 'error');
     this.nodes.error.setAttribute('role', 'alert');
     this.nodes.error.hidden = true;
 
-    card.append(head, map, roomsHead, modes, settings, actions, this.nodes.error);
+    card.append(head, map, roomsHead, modes, settings, actions, pager, this.nodes.error);
     this.root.replaceChildren(style, card);
     this.applyAppearance();
+  }
+
+  private bindSwipe(card: HTMLElement) {
+    let start: { x: number; y: number; id: number } | undefined;
+    card.addEventListener('pointerdown', (e) => {
+      start = this.fleet.length > 1 && e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined;
+    });
+    card.addEventListener('pointercancel', () => { start = undefined; });
+    card.addEventListener('pointerup', (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      start = undefined;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      this.show(this.active + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');
+    });
+  }
+
+  /** Switch to another vacuum, wrapping at the ends, and drop everything tied to the previous one. */
+  private show(index: number, dir?: 'next' | 'prev') {
+    const n = this.fleet.length;
+    const next = ((index % n) + n) % n;
+    if (next === this.active || this.busy) return;
+    this.active = next;
+    this.config.entity = this.fleet[next].entity;
+    this.selected.clear();
+    for (const pin of this.roomChips.values()) pin.remove();
+    this.roomChips.clear();
+    this.mapRooms = [];
+    this.mapSrc = '';
+    (this.nodes.map as HTMLImageElement).removeAttribute('src');
+    this.setError('');
+    this.update();
+    if (dir) {
+      const card = this.nodes.card;
+      card.classList.remove('slide-next', 'slide-prev');
+      void card.offsetWidth;
+      card.classList.add(`slide-${dir}`);
+    }
   }
 
   private async call(domain: string, service: string, data: Record<string, unknown>) {
@@ -335,7 +389,23 @@ export class FlatwhiteVacuumCard extends HTMLElement {
     const running = state === 'cleaning' || state === 'returning';
     const paused = state === 'paused';
 
-    n.name.textContent = this.config.name || 'Robot vacuum';
+    const many = this.fleet.length > 1;
+    n.name.textContent = this.fleet[this.active]?.name || (many ? `Vacuum ${this.active + 1}` : this.config.name) || 'Robot vacuum';
+    n.pager.hidden = !many;
+    if (n.pager.childElementCount !== this.fleet.length) {
+      n.pager.replaceChildren(...this.fleet.map((v, i) => {
+        const dot = el('button', 'dot');
+        (dot as HTMLButtonElement).type = 'button';
+        dot.setAttribute('role', 'tab');
+        dot.setAttribute('aria-label', v.name || `Vacuum ${i + 1}`);
+        dot.addEventListener('click', () => this.show(i, i > this.active ? 'next' : 'prev'));
+        return dot;
+      }));
+    }
+    [...n.pager.children].forEach((d, i) => {
+      d.classList.toggle('on', i === this.active);
+      d.setAttribute('aria-selected', String(i === this.active));
+    });
     const where = state === 'cleaning' && current && current !== 'unknown' ? ` · ${current}` : '';
     n.status.textContent = (STATUS[state] ?? readable(state)) + where;
     n.battery.textContent = Number.isFinite(battery) ? `${Math.round(battery)}%${charging ? ' ⚡' : ''}` : '';

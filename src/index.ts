@@ -8,6 +8,7 @@ import {FlatwhiteWeatherCard} from './weather';
 import {FlatwhitePrinterCard} from './printer';
 import {FlatwhiteNetworkCard} from './network';
 import {FlatwhiteThermostatCard} from './thermostat';
+import {FlatwhiteAirPurifierCard} from './airpurifier';
 if(!customElements.get('flatwhite-camera-card'))customElements.define('flatwhite-camera-card',FlatwhiteCameraCard);
 // The home card creates the Tesla card with `new`, so the element must be defined before any home card builds.
 if(!customElements.get('flatwhite-tesla-card'))customElements.define('flatwhite-tesla-card',FlatwhiteTeslaCard);
@@ -17,6 +18,7 @@ if(!customElements.get('flatwhite-dishwasher-card'))customElements.define('flatw
 if(!customElements.get('flatwhite-printer-card'))customElements.define('flatwhite-printer-card',FlatwhitePrinterCard);
 if(!customElements.get('flatwhite-network-card'))customElements.define('flatwhite-network-card',FlatwhiteNetworkCard);
 if(!customElements.get('flatwhite-thermostat-card'))customElements.define('flatwhite-thermostat-card',FlatwhiteThermostatCard);
+if(!customElements.get('flatwhite-air-purifier-card'))customElements.define('flatwhite-air-purifier-card',FlatwhiteAirPurifierCard);
 if(!customElements.get('flatwhite-weather-card'))customElements.define('flatwhite-weather-card',FlatwhiteWeatherCard);
 if(!customElements.get('flatwhite-home-card'))customElements.define('flatwhite-home-card',FlatwhiteHomeCard);
 const registry=(window as any).customCards||((window as any).customCards=[]);
@@ -28,5 +30,6 @@ if(!registry.some((c:any)=>c.type==='flatwhite-dishwasher-card'))registry.push({
 if(!registry.some((c:any)=>c.type==='flatwhite-printer-card'))registry.push({type:'flatwhite-printer-card',name:'3D printer',description:'Progress, camera, temperatures and AMS filament for Bambu Lab printers.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-network-card'))registry.push({type:'flatwhite-network-card',name:'Network',description:'Internet status, speed test and Tailscale devices.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-thermostat-card'))registry.push({type:'flatwhite-thermostat-card',name:'Thermostats',description:'Temperature, humidity and a setpoint stepper for each thermostat, as a quick-glance strip.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-air-purifier-card'))registry.push({type:'flatwhite-air-purifier-card',name:'Air purifier',description:'On/off switch, gas sensor, filter life and ambient brightness for an air purifier.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-weather-card'))registry.push({type:'flatwhite-weather-card',name:'Weather',description:'Now, the next hours and the week as temperature-range bars.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-home-card'))registry.push({type:'flatwhite-home-card',name:'Flatwhite Home',description:'A personal Home Assistant dashboard with rooms, lights, listening and camera snapshots.',preview:false});

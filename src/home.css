@@ -133,6 +133,8 @@ flatwhite-coffee-card, .media-card { min-height: 380px; }
 /* Network: beside the lights on the overview, spanning from the Lights heading to the bottom of the tiles
  * (the tiles stretch to meet it); a full-width strip when the overview drops to two columns. */
 .bento > flatwhite-network-card { order: 6; }
+/* Air purifier: a half-width appliance card, right after the other appliances. */
+.bento > flatwhite-air-purifier-card { order: 9; grid-column: span 6; }
 .bento:not(.room-page):has(> flatwhite-network-card) > .lights-section { grid-column: span 8; display: flex; flex-direction: column; }
 .bento:not(.room-page):has(> flatwhite-network-card) > .lights-section > .lights-grid { flex: 1; grid-auto-rows: 1fr; }
 @container (max-width: 1060px) {
@@ -283,15 +285,14 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .theme-button.on { background: var(--active); color: var(--active-fg); }
 .home.compact { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 12px 14px; }
 .compact .rail { position: static; flex-direction: row; justify-self: end; padding: 5px; gap: 8px; }
-.compact .rail-divider { width: 1px; height: 20px; margin: 0 2px; }
+.compact .rail-divider, .compact .swatch { display: none; }
 .compact .theme-button { width: 36px; height: 36px; }
 .compact .theme-button ha-icon { --mdc-icon-size: 20px; }
-.compact .swatch { width: 28px; height: 28px; }
 .compact .page-header { margin: 0 2px 14px; gap: 12px; flex-wrap: wrap; align-items: center; }
 .compact .date { font-size: 13px; margin-bottom: 2px; }
 .compact h1 { font-size: 26px; }
 .compact .summary { font-size: 13px; margin-top: 4px; }
-.compact .clock { display: none; }
+.compact .clock { display: block; font-size: 38px; margin-right: 0; }
 .compact .weather-compact { padding: 7px 12px 7px 9px; border-radius: 18px; }
 .compact .weather-temperature { font-size: 18px; }
 .compact .weather-description { display: none; }

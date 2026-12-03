@@ -7,6 +7,7 @@ import { FlatwhiteDishwasherCard } from "./dishwasher";
 import { FlatwhitePrinterCard } from "./printer";
 import { FlatwhiteNetworkCard, type NetworkConfig } from "./network";
 import { FlatwhiteThermostatCard, type ThermostatItem } from "./thermostat";
+import { FlatwhiteAirPurifierCard, type AirPurifierConfig } from "./airpurifier";
 import {
   el,
   icon,
@@ -73,7 +74,7 @@ interface Light {
   icon?: string;
   door?: string;
 }
-type Placeable='tv'|'dishwasher'|'vacuum'|'printer'|'tesla'|'network'|'cameras';
+type Placeable='tv'|'dishwasher'|'vacuum'|'printer'|'tesla'|'network'|'cameras'|'air_purifier';
 interface HomeConfig {
   type?: string;
   placement?: Partial<
@@ -84,12 +85,14 @@ interface HomeConfig {
       | "vacuum"
       | "tesla"
       | "printer"
-      | "network",
+      | "network"
+      | "air_purifier",
       string
     >
   >;
   printer?: { prefix: string; name?: string };
   network?: NetworkConfig;
+  air_purifier?: AirPurifierConfig;
   thermostats?: (ThermostatItem | string)[];
   name?: string;
   photos?: string;
@@ -103,7 +106,7 @@ interface HomeConfig {
   media?: { entity: string; name: string; room: string }[];
   tesla?: TeslaConfig;
   tv?: string;
-  vacuum?: string;
+  vacuum?: string | (string | { entity: string; name?: string })[];
   dishwasher?: string;
   dishwasher_progress?: string;
   car_battery?: string;
@@ -119,6 +122,19 @@ interface LightTile {
   door?: HTMLElement;
 }
 export class FlatwhiteHomeCard extends HTMLElement {
+  /** Configured vacuums (a single entity, or a list of entities / {entity, name}); non-vacuum entries are ignored. */
+  private vacuums(): { entity: string; name?: string }[] {
+    const raw = this.config.vacuum;
+    const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    return list
+      .map((v) => (typeof v === "string" ? { entity: v } : v))
+      .filter((v) => v?.entity?.startsWith("vacuum."));
+  }
+  private vacuumId(): string | undefined {
+    const raw = this.config.vacuum;
+    return this.vacuums()[0]?.entity ?? (typeof raw === "string" ? raw : undefined);
+  }
+
   private root = this.attachShadow({ mode: "open" });
   private config: HomeConfig = {};
   private data?: Hass;
@@ -136,6 +152,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
   private vacuumCard?: FlatwhiteVacuumCard;
   private printerCard?: FlatwhitePrinterCard;
   private networkCard?: FlatwhiteNetworkCard;
+  private purifierCard?: FlatwhiteAirPurifierCard;
   private thermoCard?: FlatwhiteThermostatCard;
   private tvCard?: FlatwhiteTvCard;
   private dishCard?: FlatwhiteDishwasherCard;
@@ -521,6 +538,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     this.vacuumCard = undefined;
     this.printerCard = undefined;
     this.networkCard = undefined;
+    this.purifierCard = undefined;
     this.tvCard = undefined;
     this.dishCard = undefined;
     const tv = this.tvEntity();
@@ -554,12 +572,13 @@ export class FlatwhiteHomeCard extends HTMLElement {
     {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
     if (
       (home || this.room === this.place("vacuum")) &&
-      this.config.vacuum?.startsWith("vacuum.")
+      this.vacuums().length
     ) {
       this.vacuumCard = new FlatwhiteVacuumCard();
       this.vacuumCard.setConfig({
-        entity: this.config.vacuum,
+        entity: this.vacuums()[0].entity,
         name: "Robot vacuum",
+        entities: this.vacuums(),
       });
       if (this.data) this.vacuumCard.hass = this.data;
       bento.append(this.vacuumCard);
@@ -584,6 +603,15 @@ export class FlatwhiteHomeCard extends HTMLElement {
         if (this.data) this.networkCard.hass = this.data;
         bento.append(this.networkCard);
       }
+      if (
+        this.config.air_purifier?.entity &&
+        (home || this.room === this.place("air_purifier"))
+      ) {
+        this.purifierCard = new FlatwhiteAirPurifierCard();
+        this.purifierCard.setConfig(this.config.air_purifier);
+        if (this.data) this.purifierCard.hass = this.data;
+        bento.append(this.purifierCard);
+      }
     }
     const glances = el("section", "glances");
     if (
@@ -600,14 +628,14 @@ export class FlatwhiteHomeCard extends HTMLElement {
       );
     if (
       (home || this.room === this.place("vacuum")) &&
-      this.config.vacuum &&
-      !this.config.vacuum.startsWith("vacuum.")
+      this.vacuumId() &&
+      !this.vacuums().length
     )
       this.glance(
         glances,
         "Robot vacuum",
         "mdi:robot-vacuum",
-        this.config.vacuum,
+        this.vacuumId()!,
         "vacuum",
       );
     if (
@@ -684,7 +712,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
         ".rail,.dock,.weather-compact,.light-tile,.glance,.media-card,.rooms-card",
       ),
       ...bento.querySelectorAll<HTMLElement>(
-        ":scope>flatwhite-weather-card,:scope>flatwhite-tv-card,:scope>flatwhite-dishwasher-card,:scope>flatwhite-tesla-card,:scope>flatwhite-camera-card,:scope>flatwhite-vacuum-card,:scope>flatwhite-printer-card,:scope>flatwhite-network-card",
+        ":scope>flatwhite-weather-card,:scope>flatwhite-tv-card,:scope>flatwhite-dishwasher-card,:scope>flatwhite-tesla-card,:scope>flatwhite-camera-card,:scope>flatwhite-vacuum-card,:scope>flatwhite-printer-card,:scope>flatwhite-network-card,:scope>flatwhite-air-purifier-card",
       ),
     ];
     for (const p of panels) {
@@ -942,12 +970,12 @@ export class FlatwhiteHomeCard extends HTMLElement {
         });
       }
     }
-    const vac = this.entity(this.config.vacuum);
+    const vac = this.entity(this.vacuumId());
     if (
       vac &&
       ["cleaning", "returning", "paused", "error"].includes(vac.state)
     ) {
-      const obj = this.config.vacuum!.split(".")[1];
+      const obj = this.vacuumId()!.split(".")[1];
       const room = st(`sensor.${obj}_current_room`);
       list.push({
         key: "vac",
@@ -1133,7 +1161,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       }
     }
     if (id === this.place("vacuum")) {
-      const v = st(this.config.vacuum);
+      const v = st(this.vacuumId());
       if (v && ["cleaning", "returning", "paused", "error"].includes(v))
         out.push(
           v === "cleaning"
@@ -1419,6 +1447,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
           tesla: "garage",
           printer: "office",
           network: "hallway",
+          air_purifier: "living_room",
         } as const
       )[card]
     );
@@ -1491,11 +1520,15 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.networkCard.setAttribute("appearance", dark ? "dark" : "light");
       if (this.data) this.networkCard.hass = this.data;
     }
+    if (this.purifierCard) {
+      this.purifierCard.setAttribute("appearance", dark ? "dark" : "light");
+      if (this.data) this.purifierCard.hass = this.data;
+    }
     if (this.thermoCard) {
       this.thermoCard.setAttribute("appearance", dark ? "dark" : "light");
       if (this.data) this.thermoCard.hass = this.data;
     }
-    for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
+    for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.purifierCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
       c?.toggleAttribute("compact", this.compact());
     for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
       if (!c) continue;
