@@ -22,6 +22,8 @@ export class Lighting {
   private release?: ReturnType<typeof setTimeout>;
   private readonly canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Low-power mode: the light is placed once and re-placed only when the layout changes. */
+  private fixed = false;
 
   constructor(private host: HTMLElement) {
     const rest = this.restPoint();
@@ -31,7 +33,7 @@ export class Lighting {
     host.addEventListener('pointerleave', this.onLeave, { passive: true });
     host.addEventListener('pointerdown', this.onDown, { passive: true });
     document.addEventListener('scroll', this.invalidate, { passive: true, capture: true });
-    window.addEventListener('resize', this.invalidate, { passive: true });
+    window.addEventListener('resize', this.onResize, { passive: true });
   }
 
   destroy() {
@@ -40,7 +42,16 @@ export class Lighting {
     this.host.removeEventListener('pointerleave', this.onLeave);
     this.host.removeEventListener('pointerdown', this.onDown);
     document.removeEventListener('scroll', this.invalidate, { capture: true });
-    window.removeEventListener('resize', this.invalidate);
+    window.removeEventListener('resize', this.onResize);
+  }
+
+  /** Mobile mode: no pointer, touch or scroll tracking, no easing; the light just sits at the sun's position. */
+  setFixed(fixed: boolean) {
+    if (this.fixed === fixed) return;
+    this.fixed = fixed;
+    this.target = this.restPoint();
+    this.dirty = true;
+    this.kick(true);
   }
 
   /** Replace the set of lit panels (after each rebuild). */
@@ -64,9 +75,17 @@ export class Lighting {
     return { x: innerWidth * (0.08 + 0.84 * t), y: -innerHeight * (0.12 + 0.3 * Math.sin(Math.PI * t)) };
   }
 
-  private invalidate = () => { this.dirty = true; this.kick(true); };
+  private invalidate = () => {
+    if (this.fixed && !this.resized) return;
+    this.resized = false;
+    this.dirty = true;
+    this.kick(true);
+  };
+  private resized = false;
+  private onResize = () => { this.resized = true; this.invalidate(); };
 
   private onMove = (e: PointerEvent) => {
+    if (this.fixed) return;
     if (e.pointerType === 'mouse' && this.canHover) {
       this.pointerInside = true;
       this.target = { x: e.clientX, y: e.clientY - 120 };
@@ -81,7 +100,7 @@ export class Lighting {
   };
 
   private onDown = (e: PointerEvent) => {
-    if (e.pointerType === 'mouse') return;
+    if (this.fixed || e.pointerType === 'mouse') return;
     // A touch is a little lamp: the glass lights up where the finger lands, then the sun returns.
     this.target = { x: e.clientX, y: e.clientY - 60 };
     if (this.release) clearTimeout(this.release);
@@ -106,7 +125,7 @@ export class Lighting {
 
   private frame(once: boolean) {
     this.raf = 0;
-    const ease = this.still ? 1 : 0.16;
+    const ease = this.still || this.fixed ? 1 : 0.16;
     this.light.x += (this.target.x - this.light.x) * ease;
     this.light.y += (this.target.y - this.light.y) * ease;
     for (const panel of this.panels) {

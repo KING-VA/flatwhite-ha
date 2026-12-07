@@ -472,3 +472,24 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .door-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
 .door-chip.open { color: #c46f00; }
 .door-chip.open::before { background: #ff9f0a; opacity: 1; box-shadow: 0 0 0 3px rgba(255, 159, 10, .2); }
+
+/* ---------- Low-power rendering (mobile mode) ----------
+ * Same look, far less GPU work: no live backdrop blur on the many small panels, one soft shadow
+ * instead of three, no per-panel compositing layers, no cross-fades or press animations. */
+.compact :is(.rail, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity) {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-strong);
+  box-shadow: inset 0 0 0 1px var(--rim-low), inset 0 1px 0 var(--bevel-hi), 0 10px 24px -14px var(--drop);
+}
+.compact .light-tile.on { background: linear-gradient(165deg, rgba(255, 200, 120, .5) 0%, rgba(255, 200, 120, .12) 58%, transparent 100%), var(--glass-strong); box-shadow: inset 0 0 0 1px var(--rim-low), 0 10px 24px -14px var(--glow); }
+.dark.compact .light-tile.on, .compact.dark .light-tile.on { background: linear-gradient(165deg, rgba(255, 178, 80, .34) 0%, rgba(255, 178, 80, .08) 58%, transparent 100%), var(--glass-strong); }
+.compact .light-tile.on::after { background: radial-gradient(160px circle at 41px 41px, rgba(255, 196, 110, .9), transparent 70%); }
+/* The moving specular highlight is the costliest layer to repaint; the rim stays. */
+.compact :is(.rail, .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact)::after { display: none; }
+/* The dock floats over scrolling content, so it keeps a (much lighter) blur. The lens is too heavy here. */
+.compact .dock, .compact .dock.lensed { -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; box-shadow: inset 0 0 0 1px var(--rim-low), 0 8px 20px -10px var(--drop); }
+.compact .rail.lensed { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.compact .tiltable { transform: none; transition: none; }
+.compact :is(.light-tile, .power-toggle, .nav-item, .theme-button, .swatch, .weather-compact) { transition: background-color .15s ease, color .15s ease; }
+.compact .backdrop-view > * { transition: none; }
+.home.compact:not(.bd-sky) .bd-sky-layer, .home.compact:not(.bd-stone) .bd-stone-layer, .home.compact:not(.bd-coffee) .bd-coffee-layer { display: none; }
+.compact ha-icon { filter: none !important; }

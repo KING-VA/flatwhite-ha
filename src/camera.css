@@ -10,7 +10,14 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .summary { font-size: 13px; font-weight: 600; color: var(--muted); }
 .summary.alert { color: #ff9f0a; }
 
-.grid { flex: 1; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-content: start; }
+/* One row; cameras that don't fit scroll sideways and snap into place. */
+.grid {
+  flex: 1; display: grid; gap: 10px; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); align-content: start;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  margin: -4px; padding: 4px;
+}
+.grid::-webkit-scrollbar { display: none; }
+.tile { scroll-snap-align: start; }
 .tile {
   -webkit-appearance: none; appearance: none; border: 0; padding: 0; position: relative; overflow: hidden;
   aspect-ratio: 16 / 9; border-radius: 18px; background: var(--well);
@@ -43,7 +50,7 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 :host([compact]) .cams { padding: 10px; gap: 8px; border-radius: 22px; }
 :host([compact]) h2 { font-size: 16px; }
 :host([compact]) .summary { font-size: 12px; }
-:host([compact]) .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+:host([compact]) .grid { grid-auto-columns: minmax(124px, 1fr); gap: 6px; }
 :host([compact]) .tile { border-radius: 12px; }
 :host([compact]) .label { left: 4px; right: 4px; top: 4px; padding: 3px 7px; }
 :host([compact]) .name { font-size: 11px; }

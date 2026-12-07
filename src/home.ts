@@ -184,9 +184,40 @@ export class FlatwhiteHomeCard extends HTMLElement {
   private litBefore = new Map<string, boolean>();
   private clock?: ReturnType<typeof setInterval>;
   private revision = "";
+  private configSig = "";
+  private updateTimer?: ReturnType<typeof setTimeout>;
+  private lastUpdate = 0;
+  private stale = false;
+  /** Home Assistant pushes a new `hass` on every state change anywhere in the house. Rebuilding the
+   * whole dashboard for each one burns battery for nothing, so updates are coalesced (slower in
+   * mobile mode) and skipped entirely while the tab is hidden. */
+  private scheduleUpdate() {
+    if (document.hidden) {
+      this.stale = true;
+      return;
+    }
+    if (this.updateTimer) return;
+    const gap = this.compact() ? 600 : 120;
+    const wait = Math.max(0, this.lastUpdate + gap - Date.now());
+    this.updateTimer = setTimeout(() => {
+      this.updateTimer = undefined;
+      this.lastUpdate = Date.now();
+      this.update();
+    }, wait);
+  }
+  private onVisible = () => {
+    if (!document.hidden && this.stale) {
+      this.stale = false;
+      this.update();
+    }
+  };
+  private attr(node: Element | undefined, name: string, value: string) {
+    if (node && node.getAttribute(name) !== value) node.setAttribute(name, value);
+  }
   setConfig(config: HomeConfig) {
     setPhotoBase(config.photos);
     this.config = { ...config };
+    this.configSig = JSON.stringify(this.config);
     this.selectedMedia = config.media?.[0]?.entity || "";
     this.revision = "";
     this.build();
@@ -195,13 +226,15 @@ export class FlatwhiteHomeCard extends HTMLElement {
   set hass(value: Hass) {
     this.data = value;
     this.build();
-    this.update();
+    this.scheduleUpdate();
   }
   connectedCallback() {
     this.build();
     this.update();
+    document.addEventListener("visibilitychange", this.onVisible);
     if (!this.clock)
       this.clock = setInterval(() => {
+        if (document.hidden) return;
         this.update();
         this.lighting?.rest();
       }, 15000);
@@ -209,6 +242,9 @@ export class FlatwhiteHomeCard extends HTMLElement {
   disconnectedCallback() {
     if (this.clock) clearInterval(this.clock);
     this.clock = undefined;
+    clearTimeout(this.updateTimer);
+    this.updateTimer = undefined;
+    document.removeEventListener("visibilitychange", this.onVisible);
     this.lighting?.destroy();
     this.lighting = undefined;
   }
@@ -303,7 +339,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
   private lenses: (() => void)[] = [];
   private build() {
     if (!Object.keys(this.config).length) return;
-    const signature = JSON.stringify(this.config) + this.room;
+    const signature = this.configSig + this.room;
     if (this.revision === signature) return;
     this.revision = signature;
     {
@@ -362,6 +398,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
         };
         if (
           d.startViewTransition &&
+          !this.compact() &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches
         )
           d.startViewTransition(apply);
@@ -733,8 +770,11 @@ export class FlatwhiteHomeCard extends HTMLElement {
       addEventListener("pointercancel", up);
     });
     this.lighting = new Lighting(page);
+    this.lighting.setFixed(this.compact());
     this.lighting.setPanels(panels);
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Mobile mode skips the springy pill and the page entrance: both are paid for in dropped frames.
+    const still =
+      this.compact() || matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = this.pillFrom;
     const roomChanged = this.shownRoom !== this.room;
     this.shownRoom = this.room;
@@ -1070,12 +1110,13 @@ export class FlatwhiteHomeCard extends HTMLElement {
         if (
           !prev.has(a.key) &&
           prev.size + list.length > 0 &&
+          !this.compact() &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches
         )
           item.animate(
             [
-              { opacity: 0, transform: "scale(.82)", filter: "blur(6px)" },
-              { opacity: 1, transform: "none", filter: "blur(0)" },
+              { opacity: 0, transform: "scale(.82)" },
+              { opacity: 1, transform: "none" },
             ],
             { duration: 520, easing: "cubic-bezier(.3,1.35,.5,1)" },
           );
@@ -1495,7 +1536,11 @@ export class FlatwhiteHomeCard extends HTMLElement {
     {
       const c = skyFor(new Date().getHours());
       const sky = this.nodes.sky;
-      c.forEach((v, i) => sky.style.setProperty(`--c${(i + 1) % 5}`, v));
+      const key = c.join("|");
+      if (sky.dataset.sky !== key) {
+        sky.dataset.sky = key;
+        c.forEach((v, i) => sky.style.setProperty(`--c${(i + 1) % 5}`, v));
+      }
     }
     this.nodes.theme.setAttribute(
       "aria-label",
@@ -1505,34 +1550,35 @@ export class FlatwhiteHomeCard extends HTMLElement {
       ? "Switch to light mode"
       : "Switch to dark mode";
     if (this.tesla) {
-      this.tesla.setAttribute("appearance", dark ? "dark" : "light");
+      this.attr(this.tesla, "appearance", dark ? "dark" : "light");
       if (this.data) this.tesla.hass = this.data;
     }
     if (this.vacuumCard) {
-      this.vacuumCard.setAttribute("appearance", dark ? "dark" : "light");
+      this.attr(this.vacuumCard, "appearance", dark ? "dark" : "light");
       if (this.data) this.vacuumCard.hass = this.data;
     }
     if (this.printerCard) {
-      this.printerCard.setAttribute("appearance", dark ? "dark" : "light");
+      this.attr(this.printerCard, "appearance", dark ? "dark" : "light");
       if (this.data) this.printerCard.hass = this.data;
     }
     if (this.networkCard) {
-      this.networkCard.setAttribute("appearance", dark ? "dark" : "light");
+      this.attr(this.networkCard, "appearance", dark ? "dark" : "light");
       if (this.data) this.networkCard.hass = this.data;
     }
     if (this.purifierCard) {
-      this.purifierCard.setAttribute("appearance", dark ? "dark" : "light");
+      this.attr(this.purifierCard, "appearance", dark ? "dark" : "light");
       if (this.data) this.purifierCard.hass = this.data;
     }
     if (this.thermoCard) {
-      this.thermoCard.setAttribute("appearance", dark ? "dark" : "light");
+      this.attr(this.thermoCard, "appearance", dark ? "dark" : "light");
       if (this.data) this.thermoCard.hass = this.data;
     }
     for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.purifierCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
       c?.toggleAttribute("compact", this.compact());
+    this.lighting?.setFixed(this.compact());
     for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
       if (!c) continue;
-      c.setAttribute("appearance", dark ? "dark" : "light");
+      this.attr(c, "appearance", dark ? "dark" : "light");
       if (this.data) c.hass = this.data;
     }
     const now = new Date();
@@ -1642,6 +1688,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       if (
         was === false &&
         on &&
+        !this.compact() &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
         tile.toggle.animate(
