@@ -238,3 +238,5 @@ h2 { letter-spacing: -.022em; }
 :host([compact]) *, :host([compact]) *::before, :host([compact]) *::after { animation: none !important; }
 :host([compact]) .tile { transition: none; }
 :host([compact]) .g-fill { transition: stroke-dasharray .3s ease; }
+/* The moving highlight is off in mobile mode (as on the shell panels). */
+:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams)::after { display: none; }

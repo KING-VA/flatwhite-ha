@@ -284,7 +284,7 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 /* ---------- Mobile mode (rail toggle; automatic on screens <= 1024px until the user picks) ---------- */
 .theme-button.on { background: var(--active); color: var(--active-fg); }
 .home.compact { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 12px 14px; }
-.compact .rail { position: static; flex-direction: row; justify-self: end; padding: 5px; gap: 8px; }
+.compact .rail { position: relative; flex-direction: row; justify-self: end; padding: 5px; gap: 8px; }
 .compact .rail-divider, .compact .swatch { display: none; }
 .compact .theme-button { width: 36px; height: 36px; }
 .compact .theme-button ha-icon { --mdc-icon-size: 20px; }

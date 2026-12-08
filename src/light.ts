@@ -131,7 +131,7 @@ export class Lighting {
     for (const panel of this.panels) {
       if (!panel.isConnected) continue;
       const r = this.rect(panel);
-      if (r.bottom < -200 || r.top > innerHeight + 200) continue;
+      if (!this.fixed && (r.bottom < -200 || r.top > innerHeight + 200)) continue;
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
       const dx = cx - this.light.x;
