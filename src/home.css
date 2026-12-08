@@ -307,7 +307,7 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .compact .bento > .media-card, .compact .bento > flatwhite-tv-card { display: none; }
 /* Order: cameras, weather, network, rooms, lights, then the rest. */
 .compact .bento > flatwhite-camera-card { order: 1; }
-.compact .bento > flatwhite-slideshow-card { order: 3; grid-column: 1 / -1; }
+.compact .bento > flatwhite-slideshow-card { order: 11; grid-column: 1 / -1; }
 .compact .bento > flatwhite-weather-card { order: 2; }
 .compact .bento > flatwhite-network-card { order: 4; }
 .compact .bento > .rooms-card { order: 5; }
