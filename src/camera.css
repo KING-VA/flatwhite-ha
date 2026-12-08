@@ -57,3 +57,8 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 :host([compact]) .meta { display: none; }
 :host([compact]) .motion { bottom: 4px; left: 4px; padding: 2px 7px 2px 5px; font-size: 10px; }
 :host([compact]) .motion span { display: none; }
+@media (orientation: landscape) and (max-height: 900px) {
+  :host([compact]) .cams { padding: 6px 8px 8px; gap: 4px; }
+  :host([compact]) .grid { grid-auto-columns: calc((100% - 15px) / 4); gap: 5px; }
+  :host([compact]) .tile { aspect-ratio: 16 / 9; border-radius: 10px; }
+}
