@@ -1713,7 +1713,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     const hour = now.getHours();
     const title =
       this.room === "home"
-        ? `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${((n) => (n ? `, ${n}` : ""))(this.config.name || this.data?.user?.name?.split(" ")[0] || "")}.`
+        ? `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${((n) => (n ? `, ${n}` : ""))(this.config.name || this.data?.user?.name?.split(" ")[0] || "")}`
         : (this.config.rooms || []).find((r) => r.id === this.room)?.name ||
           "Home";
     this.nodes.greeting.textContent = title;
