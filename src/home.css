@@ -563,10 +563,10 @@ input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparen
   .compact .header-right { gap: 8px; }
   .compact .weather-compact { padding: 5px 10px 5px 8px; }
   .compact .bento { gap: 8px; }
-  .compact .bento > flatwhite-weather-card { grid-column: span 5; }
+  .compact .bento > flatwhite-weather-card { grid-column: span 7; }
   .compact .bento > .rooms-card { grid-column: 1 / -1; order: 5; display: flex; align-items: center; }
   .compact .bento > flatwhite-weather-card { order: 3; }
-  .compact .bento > flatwhite-slideshow-card { order: 4; grid-column: span 7; }
+  .compact .bento > flatwhite-slideshow-card { order: 4; grid-column: span 5; align-self: start; }
   .compact .bento > flatwhite-network-card { order: 6; }
   .compact .bento > .rooms-card { padding: 6px 8px; }
   .compact .rooms-list { gap: 5px; }
