@@ -86,3 +86,7 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   :host([compact]) .facts { flex-direction: column; gap: 3px; }
   :host([compact]) .fact { font-size: 11px; padding: 2px 8px 2px 6px; }
 }
+@container (max-width: 340px) {
+  :host([compact]) .left { flex-wrap: wrap; align-content: center; }
+  :host([compact]) .facts { flex-direction: row; flex-wrap: wrap; }
+}
