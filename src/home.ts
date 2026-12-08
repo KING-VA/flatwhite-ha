@@ -90,6 +90,8 @@ interface HomeConfig {
       string
     >
   >;
+  /** Lite rendering (no blurs, rims or shadows): true/false forces it; unset = automatic on low-end devices in mobile mode. */
+  lite?: boolean;
   printer?: { prefix: string; name?: string };
   network?: NetworkConfig;
   air_purifier?: AirPurifierConfig;
@@ -101,6 +103,7 @@ interface HomeConfig {
   weather?: string;
   cameras?: CameraItem[];
   camera_refresh?:number;
+  camera_scale?:boolean;
   rooms?: Room[];
   lights?: Light[];
   media?: { entity: string; name: string; room: string }[];
@@ -197,7 +200,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       return;
     }
     if (this.updateTimer) return;
-    const gap = this.compact() ? 600 : 120;
+    const gap = this.lite() ? 1500 : this.compact() ? 600 : 120;
     const wait = Math.max(0, this.lastUpdate + gap - Date.now());
     this.updateTimer = setTimeout(() => {
       this.updateTimer = undefined;
@@ -255,7 +258,59 @@ export class FlatwhiteHomeCard extends HTMLElement {
   set hass(value: Hass) {
     this.data = value;
     this.build();
-    this.scheduleUpdate();
+    if (this.relevant(value)) this.scheduleUpdate();
+  }
+  private prevStates?: Hass["states"];
+  private prevMeta = "";
+  private watched_?: { sig: string; ids: Set<string>; tokens: string[] };
+  /** Entities this dashboard can show: the ids in its config, plus name fragments for the ones it derives
+   * from a prefix (Tesla, printer, dishwasher, vacuum sensors). Over-matching is harmless; the 15 s tick catches anything missed. */
+  private watchList() {
+    if (this.watched_?.sig === this.configSig) return this.watched_;
+    const ids = new Set<string>();
+    const tokens = new Set<string>();
+    const walk = (v: unknown, key = "") => {
+      if (typeof v === "string") {
+        if (/^[a-z_]+\.[a-z0-9_]+$/.test(v)) {
+          ids.add(v);
+          const obj = v.slice(v.indexOf(".") + 1);
+          tokens.add(obj);
+          const dish = obj.match(/^(.+)_operation_state$/);
+          if (dish) tokens.add(dish[1]);
+        } else if (key === "prefix" && v) tokens.add(v);
+      } else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+      else if (v && typeof v === "object")
+        for (const [k, x] of Object.entries(v)) walk(x, k);
+    };
+    walk(this.config);
+    return (this.watched_ = { sig: this.configSig, ids, tokens: [...tokens] });
+  }
+  /** Home Assistant sends a new `hass` for every state change in the house; only rebuild when one that matters changed. */
+  private relevant(next: Hass) {
+    const prev = this.prevStates;
+    this.prevStates = next.states;
+    const meta = `${connected(next)}|${next.themes?.darkMode}|${next.user?.name}|${next.locale?.language}`;
+    const metaChanged = meta !== this.prevMeta;
+    this.prevMeta = meta;
+    if (!prev || metaChanged) return true;
+    if (prev === next.states) return false;
+    const w = this.watchList();
+    for (const id in next.states) {
+      if (next.states[id] === prev[id]) continue;
+      if (w.ids.has(id)) return true;
+      const obj = id.slice(id.indexOf(".") + 1);
+      for (const t of w.tokens) if (obj.includes(t)) return true;
+    }
+    for (const id in prev) if (!(id in next.states) && w.ids.has(id)) return true;
+    return false;
+  }
+  private weatherKey = "";
+  private formats = new Map<string, Intl.DateTimeFormat>();
+  private format(locale: string, opts: Intl.DateTimeFormatOptions) {
+    const key = locale + JSON.stringify(opts);
+    let f = this.formats.get(key);
+    if (!f) this.formats.set(key, (f = new Intl.DateTimeFormat(locale, opts)));
+    return f;
   }
   connectedCallback() {
     this.build();
@@ -446,6 +501,8 @@ export class FlatwhiteHomeCard extends HTMLElement {
       () => {
         this.prefs.compact = this.compact() ? "off" : "on";
         savePrefs("flatwhite-home", this.prefs);
+        this.revision = "";
+        this.build();
         this.update();
       },
       "theme-button",
@@ -639,7 +696,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.push(this.tesla);
       bento.append(this.tesla);
     }
-    {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
+    {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh,scale:this.config.camera_scale});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
     if (
       (home || this.room === this.place("vacuum")) &&
       this.vacuums().length
@@ -837,10 +894,12 @@ export class FlatwhiteHomeCard extends HTMLElement {
         ro.observe(active);
       }
       const rail = page.querySelector<HTMLElement>(".rail");
-      this.lenses.push(
-        lens(dock, this.root, { bezel: 11, scale: 44, blur: 22 }),
-      );
-      if (rail)
+      // Mobile mode overrides the lens in CSS anyway; skip building its canvas and SVG filter.
+      if (!this.compact())
+        this.lenses.push(
+          lens(dock, this.root, { bezel: 11, scale: 44, blur: 22 }),
+        );
+      if (rail && !this.compact())
         this.lenses.push(
           lens(rail, this.root, { bezel: 12, scale: 44, blur: 18 }),
         );
@@ -1544,6 +1603,14 @@ export class FlatwhiteHomeCard extends HTMLElement {
     if (this.prefs.compact === "off") return false;
     return matchMedia("(max-width: 1024px)").matches;
   }
+  /** Lite rendering: mobile mode minus blurs, rims and shadows. Config `lite:` forces it; otherwise automatic on weak hardware. */
+  private lite() {
+    if (!this.compact()) return false;
+    if (typeof this.config.lite === "boolean") return this.config.lite;
+    if (/[?&]lite\b/.test(location.search)) return true;
+    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    return (mem !== undefined && mem <= 2) || (navigator.hardwareConcurrency || 8) <= 4;
+  }
   private update() {
     if (!this.nodes.page) return;
     const dark = this.dark();
@@ -1553,6 +1620,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     {
       const c = this.compact();
       this.nodes.page.classList.toggle("compact", c);
+      this.nodes.page.classList.toggle("lite", this.lite());
       this.nodes.compact?.setAttribute("aria-pressed", String(c));
       this.nodes.compact?.classList.toggle("on", c);
       if (this.nodes.compact)
@@ -1610,7 +1678,10 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.push(this.thermoCard);
     }
     for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.purifierCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
-      c?.toggleAttribute("compact", this.compact());
+      {
+        c?.toggleAttribute("compact", this.compact());
+        c?.toggleAttribute("lite", this.lite());
+      }
     this.lighting?.setFixed(this.compact());
     for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
       if (!c) continue;
@@ -1619,7 +1690,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     }
     const now = new Date();
     const locale = this.data?.locale?.language || navigator.language;
-    this.nodes.date.textContent = new Intl.DateTimeFormat(locale, {
+    this.nodes.date.textContent = this.format(locale, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -1631,7 +1702,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
         : (this.config.rooms || []).find((r) => r.id === this.room)?.name ||
           "Home";
     this.nodes.greeting.textContent = title;
-    this.nodes.clock.textContent = new Intl.DateTimeFormat(locale, {
+    this.nodes.clock.textContent = this.format(locale, {
       hour: "2-digit",
       minute: "2-digit",
     }).format(now);
@@ -1686,20 +1757,12 @@ export class FlatwhiteHomeCard extends HTMLElement {
           : weather?.state === "clear-night"
             ? "mdi:weather-night"
             : "mdi:weather-partly-cloudy";
-    this.nodes.weather.replaceChildren(
-      icon(weatherGlyph),
-      el(
-        "span",
-        "weather-temperature",
-        validStateNumber(weather?.attributes.temperature)
-          ? `${Math.round(Number(weather?.attributes.temperature))}${weather?.attributes.temperature_unit || "°C"}`
-          : "—",
-      ),
-      el(
-        "span",
-        "weather-description",
-        (
-          {
+    const weatherTemp = validStateNumber(weather?.attributes.temperature)
+      ? `${Math.round(Number(weather?.attributes.temperature))}${weather?.attributes.temperature_unit || "°C"}`
+      : "—";
+    const weatherText =
+      (
+        {
             partlycloudy: "Partly cloudy",
             "clear-night": "Clear night",
             lightning: "Thunderstorms",
@@ -1711,9 +1774,16 @@ export class FlatwhiteHomeCard extends HTMLElement {
             windy: "Windy",
             fog: "Fog",
           } as Record<string, string>
-        )[weather?.state || ""] || readable(weather?.state),
-      ),
-    );
+      )[weather?.state || ""] || readable(weather?.state);
+    const weatherKey = `${weatherGlyph}|${weatherTemp}|${weatherText}`;
+    if (this.weatherKey !== weatherKey) {
+      this.weatherKey = weatherKey;
+      this.nodes.weather.replaceChildren(
+        icon(weatherGlyph),
+        el("span", "weather-temperature", weatherTemp),
+        el("span", "weather-description", weatherText),
+      );
+    }
     (this.nodes.weather as HTMLButtonElement).disabled = !weather;
     for (const tile of this.lightTiles) {
       const e = this.entity(tile.config.entity);

@@ -252,3 +252,11 @@ input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparen
 /* Older WebViews ignore `scrollbar-width`. */
 .grid, .modes, .hours { -ms-overflow-style: none; scrollbar-width: none; }
 .grid::-webkit-scrollbar, .modes::-webkit-scrollbar, .hours::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
+
+/* ---------- Lite rendering (weak hardware) ---------- */
+:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .unit) {
+  box-shadow: inset 0 0 0 1px var(--rim-soft), inset 0 1px 0 var(--bevel-hi);
+}
+:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams)::before,
+:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams)::after { display: none; }
+:host([lite]) .unit { -webkit-backdrop-filter: none; backdrop-filter: none; }

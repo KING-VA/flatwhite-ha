@@ -42,5 +42,7 @@ views:
           - { entity: camera.front_door, name: Front Door, room: front_yard, motion: binary_sensor.front_door_motion }
           - { entity: camera.garage, name: Garage, room: garage }
         camera_refresh: 10             # snapshot refresh, seconds
+        # camera_scale: false          # mobile mode asks HA for tile-sized snapshots; false = always full size
+        # lite: true                   # no blur, rims or shadows; automatic on weak devices in mobile mode (add ?lite to the URL to test)
         placement: { tv: living_room, dishwasher: kitchen, vacuum: studio, tesla: garage }
         # daily: https://example.com   # optional: serves latest.webp + history.json for the TV screen

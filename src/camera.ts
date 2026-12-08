@@ -8,7 +8,7 @@ import glass from './glass.css' with { type: 'text' };
  * An optional motion binary_sensor per camera lights a badge on its tile.
  */
 export interface CameraItem { entity: string; name?: string; room?: string; motion?: string; }
-export interface CameraConfig { type?: string; cameras: CameraItem[]; title?: string; refresh?: number; }
+export interface CameraConfig { type?: string; cameras: CameraItem[]; title?: string; refresh?: number; /** Set false to always fetch full-size snapshots in mobile mode. */ scale?: boolean; }
 
 interface Tile { item: CameraItem; root: HTMLButtonElement; img: HTMLImageElement; empty: HTMLElement; badge: HTMLElement; meta: HTMLElement; }
 
@@ -67,6 +67,12 @@ export class FlatwhiteCameraCard extends HTMLElement {
     card.classList.toggle('light', !dark);
   }
 
+  /** Pixel width worth fetching for a tile: its on-screen size, rounded up to 160 so the URL stays stable. */
+  private snapshotWidth(tile: HTMLElement) {
+    const w = tile.clientWidth * Math.min(window.devicePixelRatio || 1, 2);
+    return w ? Math.min(800, Math.max(320, Math.ceil(w / 160) * 160)) : 0;
+  }
+
   private build() {
     if (this.nodes.card || !this.config.cameras?.length) return;
     const style = el('style');
@@ -118,7 +124,11 @@ export class FlatwhiteCameraCard extends HTMLElement {
       const pic = online ? e!.attributes.entity_picture as string | undefined : undefined;
       if (pic) {
         // A fresh query string per tick so the browser fetches a new snapshot.
-        const src = `${pic}${pic.includes('?') ? '&' : '?'}_t=${this.tick}`;
+        // In mobile mode ask Home Assistant for a tile-sized frame (it ignores this if the camera can't scale),
+        // so each decoded snapshot is a fraction of the camera's full resolution.
+        const scaled = this.hasAttribute('compact') && this.config.scale !== false && pic.startsWith('/api/camera_proxy') && !/[?&]width=/.test(pic) ? this.snapshotWidth(t.root) : 0;
+        const base = scaled ? `${pic}${pic.includes('?') ? '&' : '?'}width=${scaled}` : pic;
+        const src = `${base}${base.includes('?') ? '&' : '?'}_t=${this.tick}`;
         if (t.img.dataset.src !== src) { t.img.dataset.src = src; t.img.src = src; }
       } else { t.img.hidden = true; t.empty.hidden = false; delete t.img.dataset.src; }
       const moving = !!t.item.motion && this.data.states[t.item.motion]?.state === 'on';

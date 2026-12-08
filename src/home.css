@@ -527,3 +527,18 @@ input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparen
 /* `scrollbar-width` is ignored by older WebViews (pre-Chrome 121, older Safari); these cover them. */
 .dock-track, .activities, .rooms-list { -ms-overflow-style: none; scrollbar-width: none; }
 .dock-track::-webkit-scrollbar, .activities::-webkit-scrollbar, .rooms-list::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
+
+/* ---------- Lite rendering (weak hardware, on top of mobile mode) ----------
+ * For tablets that rasterize on the CPU: no backdrop blur anywhere, no conic-gradient rims
+ * (a gradient plus a mask-composite per panel), no outer shadows. Panels keep a flat tint and a thin rim. */
+.lite :is(.rail, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity),
+.lite .light-tile.on {
+  box-shadow: inset 0 0 0 1px var(--rim-soft), inset 0 1px 0 var(--bevel-hi);
+}
+.lite :is(.rail, .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity)::before { display: none; }
+.lite .dock, .lite .dock.lensed { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: inset 0 0 0 1px var(--rim-soft); }
+.lite.light .dock, .lite.light .dock.lensed { background: rgba(255, 255, 255, .94); }
+.lite.dark .dock, .lite.dark .dock.lensed { background: rgba(38, 28, 23, .96); }
+.lite .dock-track > .dock-pill { box-shadow: inset 0 0 0 1px var(--rim-low); }
+.lite .light-tile.on { box-shadow: inset 0 0 0 1px var(--rim-soft); }
+.lite .bd-sky-layer { background: linear-gradient(160deg, var(--c1) 0%, var(--c0) 50%, var(--c3) 100%); }
