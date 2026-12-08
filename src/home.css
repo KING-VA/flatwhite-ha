@@ -1,4 +1,4 @@
-:host { display: block; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+:host { display: block; overflow-x: clip; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
 * { box-sizing: border-box; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -230,8 +230,10 @@ h2 { font-size: 20px; letter-spacing: -.022em; font-weight: 650; margin: 0; }
 /* ---------- Room dock ---------- */
 .dock {
   position: sticky; bottom: 28px; z-index: 5; align-self: center; margin-top: 30px;
-  display: flex; gap: 4px; padding: 6px; border-radius: 999px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  display: flex; border-radius: 999px; max-width: 100%; overflow: hidden;
 }
+.dock-track { position: relative; display: flex; gap: 4px; padding: 6px; min-width: 0; flex: 1; border-radius: inherit; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.dock-track::-webkit-scrollbar { display: none; }
 /* Short pages (a room with one or two cards): the page column fills the screen and the dock sits at its foot,
  * so it stays at the bottom everywhere instead of riding up under the last card. */
 main { align-self: stretch; }
@@ -239,7 +241,6 @@ main > .dock { margin-top: auto; }
 main > :has(+ .dock) { margin-bottom: 30px; }
 /* The dock floats over scrolling content: denser frost so cards passing underneath don't show as dark patches behind the names. */
 .dock { background: var(--glass-strong); -webkit-backdrop-filter: blur(40px) saturate(160%); backdrop-filter: blur(40px) saturate(160%); }
-.dock::-webkit-scrollbar { display: none; }
 .nav-item {
   -webkit-appearance: none; appearance: none; box-shadow: none; -webkit-tap-highlight-color: transparent;
   flex-shrink: 0; border: 0; background: transparent; color: var(--fg); min-height: 44px; padding: 0 18px;
@@ -247,12 +248,12 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 }
 @media (hover: hover) { .nav-item:hover:not(.active) { background: var(--well); } }
 .nav-item.active { background: transparent; }
-.dock > .dock-pill {
+.dock-track > .dock-pill {
   position: absolute; z-index: 0; top: 6px; height: 44px; left: 0; width: 0; border-radius: 999px; pointer-events: none;
   background: var(--raised);
   box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--rim-low), inset 0 -6px 12px -8px rgba(255, 255, 255, .5), 0 8px 18px -8px var(--drop), 0 1px 3px var(--contact);
 }
-.dock > .nav-item { z-index: 1; }
+.dock-track > .nav-item { z-index: 1; }
 .room-count {
   min-width: 18px; height: 18px; border-radius: 999px; padding: 0 5px; display: inline-grid; place-items: center;
   font-size: 11px; font-weight: 700; background: var(--active); color: var(--active-fg); font-variant-numeric: tabular-nums;
@@ -335,10 +336,11 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .compact .glances { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 .compact .glance { padding: 10px 12px; border-radius: 20px; gap: 9px; }
 .compact .empty-room { padding: 40px 16px; border-radius: 26px; }
-.compact .dock { bottom: 10px; margin-top: 16px; padding: 4px; }
+.compact .dock { bottom: 10px; margin-top: 16px; }
+.compact .dock-track { padding: 4px; }
 .compact main > :has(+ .dock) { margin-bottom: 16px; }
 .compact .nav-item { min-height: 40px; padding: 0 14px; font-size: 13px; }
-.compact .dock > .dock-pill { top: 4px; height: 40px; }
+.compact .dock-track > .dock-pill { top: 4px; height: 40px; }
 @container (max-width: 480px) {
   .compact .bento > *, .compact .bento.room-page > * { grid-column: 1 / -1; }
   .compact .lights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -493,3 +495,35 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .compact .backdrop-view > * { transition: none; }
 .home.compact:not(.bd-sky) .bd-sky-layer, .home.compact:not(.bd-stone) .bd-stone-layer, .home.compact:not(.bd-coffee) .bd-coffee-layer { display: none; }
 .compact ha-icon { filter: none !important; }
+
+/* ---------- Touch ---------- */
+/* No double-tap-to-zoom wait on taps; no grey flash, text selection or callout on press. Sliders keep vertical scrolling but own horizontal drags. */
+button, [role="button"], select, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.dock-track { touch-action: pan-x pan-y; }
+/* With transitions off, give taps an instant pressed state. */
+.compact :is(.light-tile, .power-toggle, .nav-item, .theme-button, .swatch, .weather-compact, .glance, .room-open, .room-toggle, .activity-main, .activity-control, .speaker, .icon-button):active { opacity: .72; }
+
+/* ---------- Containment (mobile mode) ---------- */
+/* A change inside one panel can't trigger layout or style recalculation elsewhere. (No paint containment: it would clip the shadows.) */
+.compact :is(.rail, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity) { contain: layout style; }
+/* Plain sections below the fold skip layout and paint until they near the screen. The vertical padding/negative margin
+ * keeps their shadows inside the clipped paint box. (Not applied to the appliance cards: their hosts stretch to the grid row, and the clip cut off content such as the Pi-hole switches); `auto` remembers the real height once rendered. */
+.compact .bento > :is(.lights-section, .glances) {
+  content-visibility: auto; contain-intrinsic-size: auto 360px; padding: 36px 0; margin: -36px 0;
+}
+
+/* ---------- Tighter top (mobile mode) ---------- */
+.home.compact { padding: 10px 12px 12px; gap: 8px; min-height: 0; }
+.compact .rail { padding: 4px; gap: 6px; }
+.compact .theme-button { width: 34px; height: 34px; }
+.compact .swatch { width: 26px; height: 26px; }
+.compact .page-header { margin: 0 4px 12px; gap: 12px; }
+.compact .date { font-size: 13px; margin-bottom: 2px; }
+.compact h1 { font-size: 28px; }
+.compact .summary { font-size: 13.5px; margin-top: 4px; }
+
+/* ---------- Hidden scrollbars ---------- */
+/* `scrollbar-width` is ignored by older WebViews (pre-Chrome 121, older Safari); these cover them. */
+.dock-track, .activities, .rooms-list { -ms-overflow-style: none; scrollbar-width: none; }
+.dock-track::-webkit-scrollbar, .activities::-webkit-scrollbar, .rooms-list::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }

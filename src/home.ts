@@ -211,6 +211,35 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.update();
     }
   };
+  /** Child cards only get `hass` while they are on (or near) the screen; they catch up the moment they scroll into view. */
+  private cardWatcher?: IntersectionObserver;
+  private onScreen = new WeakSet<Element>();
+  private watched = new WeakSet<Element>();
+  private push(card: HTMLElement & { hass: Hass }) {
+    if (!this.data) return;
+    if (typeof IntersectionObserver === "undefined") {
+      card.hass = this.data;
+      return;
+    }
+    if (!this.cardWatcher)
+      this.cardWatcher = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            const card = e.target as HTMLElement & { hass: Hass };
+            if (e.isIntersecting) {
+              this.onScreen.add(card);
+              if (this.data) card.hass = this.data;
+            } else this.onScreen.delete(card);
+          }
+        },
+        { rootMargin: "300px" },
+      );
+    if (!this.watched.has(card)) {
+      this.watched.add(card);
+      this.cardWatcher.observe(card);
+    }
+    if (this.onScreen.has(card)) card.hass = this.data;
+  }
   private attr(node: Element | undefined, name: string, value: string) {
     if (node && node.getAttribute(name) !== value) node.setAttribute(name, value);
   }
@@ -247,6 +276,10 @@ export class FlatwhiteHomeCard extends HTMLElement {
     document.removeEventListener("visibilitychange", this.onVisible);
     this.lighting?.destroy();
     this.lighting = undefined;
+    this.cardWatcher?.disconnect();
+    this.cardWatcher = undefined;
+    this.onScreen = new WeakSet();
+    this.watched = new WeakSet();
   }
   getCardSize() {
     return 16;
@@ -463,7 +496,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       try {
         this.thermoCard = new FlatwhiteThermostatCard();
         this.thermoCard.setConfig({ thermostats: this.config.thermostats! });
-        if (this.data) this.thermoCard.hass = this.data;
+        this.push(this.thermoCard);
         this.thermoCard.classList.add("thermostats");
         this.nodes.top.append(this.thermoCard);
       } catch {
@@ -479,7 +512,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     if (home && this.config.weather?.startsWith("weather.")) {
       this.weatherCard = new FlatwhiteWeatherCard();
       this.weatherCard.setConfig({ entity: this.config.weather });
-      if (this.data) this.weatherCard.hass = this.data;
+      this.push(this.weatherCard);
       bento.append(this.weatherCard);
     }
     this.nodes.weather.hidden = !!this.weatherCard;
@@ -587,14 +620,14 @@ export class FlatwhiteHomeCard extends HTMLElement {
         daily: this.config.daily,
         screen: this.config.tv_screen,
       });
-      if (this.data) this.tvCard.hass = this.data;
+      this.push(this.tvCard);
       bento.append(this.tvCard);
     }
     const dish = this.dishPrefix();
     if ((home || this.room === this.place("dishwasher")) && dish) {
       this.dishCard = new FlatwhiteDishwasherCard();
       this.dishCard.setConfig({ prefix: dish, name: "Dishwasher" });
-      if (this.data) this.dishCard.hass = this.data;
+      this.push(this.dishCard);
       bento.append(this.dishCard);
     }
     if (
@@ -603,7 +636,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     ) {
       this.tesla = new FlatwhiteTeslaCard();
       this.tesla.setConfig(this.config.tesla);
-      if (this.data) this.tesla.hass = this.data;
+      this.push(this.tesla);
       bento.append(this.tesla);
     }
     {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
@@ -617,7 +650,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
         name: "Robot vacuum",
         entities: this.vacuums(),
       });
-      if (this.data) this.vacuumCard.hass = this.data;
+      this.push(this.vacuumCard);
       bento.append(this.vacuumCard);
     }
     {
@@ -628,7 +661,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
           prefix: pp,
           name: this.config.printer?.name,
         });
-        if (this.data) this.printerCard.hass = this.data;
+        this.push(this.printerCard);
         bento.append(this.printerCard);
       }
       if (
@@ -637,7 +670,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       ) {
         this.networkCard = new FlatwhiteNetworkCard();
         this.networkCard.setConfig(this.config.network);
-        if (this.data) this.networkCard.hass = this.data;
+        this.push(this.networkCard);
         bento.append(this.networkCard);
       }
       if (
@@ -646,7 +679,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       ) {
         this.purifierCard = new FlatwhiteAirPurifierCard();
         this.purifierCard.setConfig(this.config.air_purifier);
-        if (this.data) this.purifierCard.hass = this.data;
+        this.push(this.purifierCard);
         bento.append(this.purifierCard);
       }
     }
@@ -709,6 +742,9 @@ export class FlatwhiteHomeCard extends HTMLElement {
     main.append(error);
     const dock = el("nav", "dock");
     dock.setAttribute("aria-label", "Rooms");
+    // The dock itself never scrolls (it carries the glass, rim and highlight); the rooms scroll inside this track.
+    const track = el("div", "dock-track");
+    dock.append(track);
     const rooms = [
       { id: "home", name: "Overview", icon: "" },
       ...(this.config.rooms || []),
@@ -729,11 +765,11 @@ export class FlatwhiteHomeCard extends HTMLElement {
         this.navs.find((n) => n.id === r.id)?.button.focus();
       });
       this.navs.push({ button: nav, id: r.id, count });
-      dock.append(nav);
+      track.append(nav);
     }
     const pill = el("span", "dock-pill");
     pill.setAttribute("aria-hidden", "true");
-    dock.prepend(pill);
+    track.prepend(pill);
     main.append(dock);
     this.finishBuild(page, bento, dock, pill);
   }
@@ -1551,27 +1587,27 @@ export class FlatwhiteHomeCard extends HTMLElement {
       : "Switch to dark mode";
     if (this.tesla) {
       this.attr(this.tesla, "appearance", dark ? "dark" : "light");
-      if (this.data) this.tesla.hass = this.data;
+      this.push(this.tesla);
     }
     if (this.vacuumCard) {
       this.attr(this.vacuumCard, "appearance", dark ? "dark" : "light");
-      if (this.data) this.vacuumCard.hass = this.data;
+      this.push(this.vacuumCard);
     }
     if (this.printerCard) {
       this.attr(this.printerCard, "appearance", dark ? "dark" : "light");
-      if (this.data) this.printerCard.hass = this.data;
+      this.push(this.printerCard);
     }
     if (this.networkCard) {
       this.attr(this.networkCard, "appearance", dark ? "dark" : "light");
-      if (this.data) this.networkCard.hass = this.data;
+      this.push(this.networkCard);
     }
     if (this.purifierCard) {
       this.attr(this.purifierCard, "appearance", dark ? "dark" : "light");
-      if (this.data) this.purifierCard.hass = this.data;
+      this.push(this.purifierCard);
     }
     if (this.thermoCard) {
       this.attr(this.thermoCard, "appearance", dark ? "dark" : "light");
-      if (this.data) this.thermoCard.hass = this.data;
+      this.push(this.thermoCard);
     }
     for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.purifierCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
       c?.toggleAttribute("compact", this.compact());
@@ -1579,7 +1615,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
       if (!c) continue;
       this.attr(c, "appearance", dark ? "dark" : "light");
-      if (this.data) c.hass = this.data;
+      this.push(c);
     }
     const now = new Date();
     const locale = this.data?.locale?.language || navigator.language;

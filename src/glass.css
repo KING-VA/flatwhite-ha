@@ -240,3 +240,15 @@ h2 { letter-spacing: -.022em; }
 :host([compact]) .g-fill { transition: stroke-dasharray .3s ease; }
 /* The moving highlight is off in mobile mode (as on the shell panels). */
 :host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams)::after { display: none; }
+
+/* ---------- Touch ---------- */
+button, [role="button"], select, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+:host([compact]) :is(.round, .power, .icon-button, .program, .app, .secondary, .action, .step, .setting, .tile):active { opacity: .72; }
+/* Each card is its own layout island in mobile mode. */
+:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .unit) { contain: layout style; }
+
+/* ---------- Hidden scrollbars ---------- */
+/* Older WebViews ignore `scrollbar-width`. */
+.grid, .modes, .hours { -ms-overflow-style: none; scrollbar-width: none; }
+.grid::-webkit-scrollbar, .modes::-webkit-scrollbar, .hours::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }

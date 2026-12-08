@@ -19,6 +19,8 @@ export class FlatwhiteCameraCard extends HTMLElement {
   private nodes: Record<string, HTMLElement> = {};
   private tiles: Tile[] = [];
   private timer?: ReturnType<typeof setInterval>;
+  private watcher?: IntersectionObserver;
+  private onScreen = true;
   private tick = 0;
 
   static get observedAttributes() { return ['appearance']; }
@@ -36,9 +38,25 @@ export class FlatwhiteCameraCard extends HTMLElement {
   connectedCallback() {
     this.build();
     this.update();
-    if (!this.timer) this.timer = setInterval(() => { if (document.visibilityState === 'visible') { this.tick++; this.update(); } }, Math.max(3, this.config.refresh ?? 10) * 1000);
+    // Snapshots are only fetched while the card is actually on screen; the interval itself is unchanged.
+    if (!this.watcher && typeof IntersectionObserver !== 'undefined' && this.nodes.card) {
+      this.watcher = new IntersectionObserver((entries) => {
+        const seen = entries[entries.length - 1].isIntersecting;
+        if (seen === this.onScreen) return;
+        this.onScreen = seen;
+        if (seen) { this.tick++; this.update(); }
+      }, { rootMargin: '100px' });
+      this.watcher.observe(this);
+    }
+    if (!this.timer) this.timer = setInterval(() => { if (document.visibilityState === 'visible' && this.onScreen) { this.tick++; this.update(); } }, Math.max(3, this.config.refresh ?? 10) * 1000);
   }
-  disconnectedCallback() { if (this.timer) clearInterval(this.timer); this.timer = undefined; }
+  disconnectedCallback() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+    this.watcher?.disconnect();
+    this.watcher = undefined;
+    this.onScreen = true;
+  }
   getCardSize() { return 5; }
 
   private applyAppearance() {
