@@ -92,7 +92,7 @@
  * Layers, back to front: tinted lens (blur + saturation) → edge thickness glow → specular
  * hotspot where the light falls (::after) → rim brightest on the side facing the light (::before).
  * Shadows fall away from the light: a tight contact shadow and a wide, soft ambient one. */
-.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams {
+.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show {
   position: relative;
   isolation: isolate;
   color: var(--fg);
@@ -110,7 +110,7 @@
     calc(var(--sx, 0) * 16px) calc(var(--sy, 1) * 16px + 12px) 26px -10px var(--contact),
     calc(var(--sx, 0) * 34px) calc(var(--sy, 1) * 34px + 30px) 70px -20px var(--drop);
 }
-.tv::before, .vacuum::before, .dishwasher::before, .printer::before, .network::before, .airpurifier::before, .tesla::before, .weather::before, .cams::before {
+.tv::before, .vacuum::before, .dishwasher::before, .printer::before, .network::before, .airpurifier::before, .tesla::before, .weather::before, .cams::before, .show::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -125,7 +125,7 @@
   pointer-events: none;
   z-index: 3;
 }
-.tv::after, .vacuum::after, .dishwasher::after, .printer::after, .network::after, .airpurifier::after, .tesla::after, .weather::after, .cams::after {
+.tv::after, .vacuum::after, .dishwasher::after, .printer::after, .network::after, .airpurifier::after, .tesla::after, .weather::after, .cams::after, .show::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -212,7 +212,7 @@ h2 { letter-spacing: -.022em; }
 @media (prefers-reduced-transparency: reduce) {
   .light, .glass.light, .signature.light { --glass: rgba(246, 242, 237, .97); --glass-strong: rgba(250, 247, 243, .98); --well: rgba(20, 26, 36, .05); }
   .dark, .glass.dark, .signature.dark { --glass: rgba(41, 30, 24, .97); --glass-strong: rgba(48, 36, 29, .98); --well: rgba(255, 255, 255, .06); }
-  .tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   .light, .glass.light, .signature.light { --glass: rgba(255, 255, 255, .95); --glass-strong: #fff; --muted: #2a313b; --rim-low: rgba(18, 22, 29, .38); }
@@ -223,7 +223,7 @@ h2 { letter-spacing: -.022em; }
  * Phones and old tablets pay for every backdrop blur, big soft shadow, drop-shadow filter and
  * looping animation on every frame of a scroll. In mobile mode the glass keeps its look (a denser
  * tint instead of a live blur, one soft shadow instead of three) but nothing is re-blurred. */
-:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams) {
+:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show) {
   -webkit-backdrop-filter: none; backdrop-filter: none;
   background: var(--glass-strong);
   box-shadow: inset 0 0 0 1px var(--rim-low), inset 0 1px 0 var(--bevel-hi), 0 10px 24px -14px var(--drop);
@@ -239,14 +239,14 @@ h2 { letter-spacing: -.022em; }
 :host([compact]) .tile { transition: none; }
 :host([compact]) .g-fill { transition: stroke-dasharray .3s ease; }
 /* The moving highlight is off in mobile mode (as on the shell panels). */
-:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams)::after { display: none; }
+:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show)::after { display: none; }
 
 /* ---------- Touch ---------- */
 button, [role="button"], select, label, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 :host([compact]) :is(.round, .power, .icon-button, .program, .app, .secondary, .action, .step, .setting, .tile):active { opacity: .72; }
 /* Each card is its own layout island in mobile mode. */
-:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .unit) { contain: layout style; }
+:host([compact]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show, .unit) { contain: layout style; }
 
 /* ---------- Hidden scrollbars ---------- */
 /* Older WebViews ignore `scrollbar-width`. */
@@ -254,9 +254,9 @@ input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparen
 .grid::-webkit-scrollbar, .modes::-webkit-scrollbar, .hours::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 
 /* ---------- Lite rendering (weak hardware) ---------- */
-:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .unit) {
+:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show, .unit) {
   box-shadow: inset 0 0 0 1px var(--rim-soft), inset 0 1px 0 var(--bevel-hi);
 }
-:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams)::before,
-:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams)::after { display: none; }
+:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show)::before,
+:host([lite]) :is(.tv, .vacuum, .dishwasher, .printer, .network, .airpurifier, .tesla, .weather, .cams, .show)::after { display: none; }
 :host([lite]) .unit { -webkit-backdrop-filter: none; backdrop-filter: none; }

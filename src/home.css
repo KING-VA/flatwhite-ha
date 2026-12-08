@@ -120,6 +120,7 @@ flatwhite-coffee-card, .media-card { min-height: 380px; }
 .bento > flatwhite-weather-card { order: 1; grid-column: span 8; }
 .bento > .rooms-card { order: 2; }
 .bento > flatwhite-camera-card { order: 3; grid-column: 1 / -1; }
+.bento > flatwhite-slideshow-card { order: 11; grid-column: 1 / -1; }
 .bento > .media-card { order: 4; grid-column: span 6; } .bento > flatwhite-tv-card { order: 5; grid-column: span 6; }
 .bento > .lights-section { order: 6; }
 .bento > flatwhite-dishwasher-card { order: 7; } .bento > flatwhite-tesla-card { order: 8; } .bento > flatwhite-vacuum-card { order: 9; }
@@ -306,10 +307,11 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .compact .bento > .media-card, .compact .bento > flatwhite-tv-card { display: none; }
 /* Order: cameras, weather, network, rooms, lights, then the rest. */
 .compact .bento > flatwhite-camera-card { order: 1; }
+.compact .bento > flatwhite-slideshow-card { order: 3; grid-column: 1 / -1; }
 .compact .bento > flatwhite-weather-card { order: 2; }
-.compact .bento > flatwhite-network-card { order: 3; }
-.compact .bento > .rooms-card { order: 4; }
-.compact .bento > .lights-section { order: 5; }
+.compact .bento > flatwhite-network-card { order: 4; }
+.compact .bento > .rooms-card { order: 5; }
+.compact .bento > .lights-section { order: 6; }
 /* Rooms: a compact wrapping row of chips (tap to open; the count shows lights on). */
 .compact .bento > .rooms-card { height: auto; min-height: 0; padding: 8px 10px; border-radius: 22px; }
 .compact .rooms-head { display: none; }
@@ -562,9 +564,10 @@ input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparen
   .compact .weather-compact { padding: 5px 10px 5px 8px; }
   .compact .bento { gap: 8px; }
   .compact .bento > flatwhite-weather-card { grid-column: span 5; }
-  .compact .bento > .rooms-card { grid-column: span 7; order: 3; display: flex; align-items: center; }
+  .compact .bento > .rooms-card { grid-column: 1 / -1; order: 5; display: flex; align-items: center; }
   .compact .bento > flatwhite-weather-card { order: 3; }
-  .compact .bento > flatwhite-network-card { order: 4; }
+  .compact .bento > flatwhite-slideshow-card { order: 4; grid-column: span 7; }
+  .compact .bento > flatwhite-network-card { order: 6; }
   .compact .bento > .rooms-card { padding: 6px 8px; }
   .compact .rooms-list { gap: 5px; }
   .compact .section-heading { margin: 0 4px 4px; }

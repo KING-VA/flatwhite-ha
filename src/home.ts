@@ -1,6 +1,7 @@
 import { lens } from "./lens";
 import { FlatwhiteTeslaCard, type TeslaConfig } from "./tesla";
 import {FlatwhiteCameraCard,type CameraItem} from './camera';
+import {FlatwhiteSlideshowCard,type SlideshowConfig} from './slideshow';
 import { FlatwhiteVacuumCard } from "./vacuum";
 import { FlatwhiteTvCard } from "./tv";
 import { FlatwhiteDishwasherCard } from "./dishwasher";
@@ -74,13 +75,14 @@ interface Light {
   icon?: string;
   door?: string;
 }
-type Placeable='tv'|'dishwasher'|'vacuum'|'printer'|'tesla'|'network'|'cameras'|'air_purifier';
+type Placeable='tv'|'dishwasher'|'vacuum'|'printer'|'tesla'|'network'|'cameras'|'air_purifier'|'slideshow';
 interface HomeConfig {
   type?: string;
   placement?: Partial<
     Record<
       | "tv"
       | "cameras"
+      | "slideshow"
       | "dishwasher"
       | "vacuum"
       | "tesla"
@@ -104,6 +106,8 @@ interface HomeConfig {
   cameras?: CameraItem[];
   camera_refresh?:number;
   camera_scale?:boolean;
+  /** Immich album slideshow (needs the Immich integration in Home Assistant). */
+  slideshow?: SlideshowConfig;
   rooms?: Room[];
   lights?: Light[];
   media?: { entity: string; name: string; room: string }[];
@@ -151,6 +155,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     count: HTMLElement;
   }[] = [];
   private cameraCard?: FlatwhiteCameraCard
+  private slideCard?: FlatwhiteSlideshowCard;
   private tesla?: FlatwhiteTeslaCard;
   private vacuumCard?: FlatwhiteVacuumCard;
   private printerCard?: FlatwhitePrinterCard;
@@ -662,6 +667,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
     }
     this.tesla = undefined;
     this.cameraCard = undefined;
+    this.slideCard = undefined;
     this.vacuumCard = undefined;
     this.printerCard = undefined;
     this.networkCard = undefined;
@@ -697,6 +703,14 @@ export class FlatwhiteHomeCard extends HTMLElement {
       bento.append(this.tesla);
     }
     {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh,scale:this.config.camera_scale});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
+    if ((home || this.room === this.place("slideshow")) && this.config.slideshow?.album) {
+      try {
+        this.slideCard = new FlatwhiteSlideshowCard();
+        this.slideCard.setConfig(this.config.slideshow);
+        this.push(this.slideCard);
+        bento.append(this.slideCard);
+      } catch { this.slideCard = undefined; }
+    }
     if (
       (home || this.room === this.place("vacuum")) &&
       this.vacuums().length
@@ -842,7 +856,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
         ".rail,.dock,.weather-compact,.light-tile,.glance,.media-card,.rooms-card",
       ),
       ...bento.querySelectorAll<HTMLElement>(
-        ":scope>flatwhite-weather-card,:scope>flatwhite-tv-card,:scope>flatwhite-dishwasher-card,:scope>flatwhite-tesla-card,:scope>flatwhite-camera-card,:scope>flatwhite-vacuum-card,:scope>flatwhite-printer-card,:scope>flatwhite-network-card,:scope>flatwhite-air-purifier-card",
+        ":scope>flatwhite-weather-card,:scope>flatwhite-tv-card,:scope>flatwhite-dishwasher-card,:scope>flatwhite-tesla-card,:scope>flatwhite-camera-card,:scope>flatwhite-slideshow-card,:scope>flatwhite-vacuum-card,:scope>flatwhite-printer-card,:scope>flatwhite-network-card,:scope>flatwhite-air-purifier-card",
       ),
     ];
     for (const p of panels) {
@@ -1578,6 +1592,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
         {
           tv: "living_room",
           cameras: "front_yard",
+          slideshow: "home",
           dishwasher: "kitchen",
           vacuum: "dining_room",
           tesla: "garage",
@@ -1677,13 +1692,13 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.attr(this.thermoCard, "appearance", dark ? "dark" : "light");
       this.push(this.thermoCard);
     }
-    for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.purifierCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard])
+    for (const c of [this.thermoCard, this.tesla, this.vacuumCard, this.printerCard, this.networkCard, this.purifierCard, this.tvCard, this.dishCard, this.weatherCard, this.cameraCard, this.slideCard])
       {
         c?.toggleAttribute("compact", this.compact());
         c?.toggleAttribute("lite", this.lite());
       }
     this.lighting?.setFixed(this.compact());
-    for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard]) {
+    for (const c of [this.tvCard, this.dishCard, this.weatherCard, this.cameraCard, this.slideCard]) {
       if (!c) continue;
       this.attr(c, "appearance", dark ? "dark" : "light");
       this.push(c);

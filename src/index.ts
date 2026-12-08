@@ -1,4 +1,5 @@
 import {FlatwhiteCameraCard} from './camera';
+import {FlatwhiteSlideshowCard} from './slideshow';
 import {FlatwhiteHomeCard} from './home';
 import {FlatwhiteTeslaCard} from './tesla';
 import {FlatwhiteVacuumCard} from './vacuum';
@@ -10,6 +11,7 @@ import {FlatwhiteNetworkCard} from './network';
 import {FlatwhiteThermostatCard} from './thermostat';
 import {FlatwhiteAirPurifierCard} from './airpurifier';
 if(!customElements.get('flatwhite-camera-card'))customElements.define('flatwhite-camera-card',FlatwhiteCameraCard);
+if(!customElements.get('flatwhite-slideshow-card'))customElements.define('flatwhite-slideshow-card',FlatwhiteSlideshowCard);
 // The home card creates the Tesla card with `new`, so the element must be defined before any home card builds.
 if(!customElements.get('flatwhite-tesla-card'))customElements.define('flatwhite-tesla-card',FlatwhiteTeslaCard);
 if(!customElements.get('flatwhite-vacuum-card'))customElements.define('flatwhite-vacuum-card',FlatwhiteVacuumCard);
@@ -23,6 +25,7 @@ if(!customElements.get('flatwhite-weather-card'))customElements.define('flatwhit
 if(!customElements.get('flatwhite-home-card'))customElements.define('flatwhite-home-card',FlatwhiteHomeCard);
 const registry=(window as any).customCards||((window as any).customCards=[]);
 if(!registry.some((c:any)=>c.type==='flatwhite-camera-card'))registry.push({type:'flatwhite-camera-card',name:'Cameras',description:'Snapshot tiles with motion badges; tap for the live view.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-slideshow-card'))registry.push({type:'flatwhite-slideshow-card',name:'Photo slideshow',description:'Cross-fading slideshow of an Immich album.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-tesla-card'))registry.push({type:'flatwhite-tesla-card',name:'Tesla',description:'Battery, range, charging, lock, sentry, climate and quick actions for a Tesla Fleet car.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-vacuum-card'))registry.push({type:'flatwhite-vacuum-card',name:'Robot vacuum',description:'Live map, rooms, start / pause / dock and cleaning mode for Dreame and Mova vacuums.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-tv-card'))registry.push({type:'flatwhite-tv-card',name:'TV',description:'Your TV showing today\'s Two of a Kind illustration, with power, volume, apps and sources.',preview:false});

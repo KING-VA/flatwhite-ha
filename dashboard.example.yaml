@@ -41,6 +41,12 @@ views:
         cameras:                       # shown as a card on Home and in each camera's room
           - { entity: camera.front_door, name: Front Door, room: front_yard, motion: binary_sensor.front_door_motion }
           - { entity: camera.garage, name: Garage, room: garage }
+        slideshow:                     # Immich photos (needs the Immich integration in Home Assistant)
+          album: Family            # album name as shown in Immich, or a media-source://immich/... id
+          interval: 20             # seconds per photo
+          # title: Memories        # optional label on the photo
+          # shuffle: false         # default true
+          # max: 500               # most photos to cycle through
         camera_refresh: 10             # snapshot refresh, seconds
         # camera_scale: false          # mobile mode asks HA for tile-sized snapshots; false = always full size
         # lite: true                   # no blur, rims or shadows; automatic on weak devices in mobile mode (add ?lite to the URL to test)
