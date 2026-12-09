@@ -317,7 +317,24 @@ export class FlatwhiteHomeCard extends HTMLElement {
     if (!f) this.formats.set(key, (f = new Intl.DateTimeFormat(locale, opts)));
     return f;
   }
+  // The page scrollbar belongs to Home Assistant's own scroller, outside this card's shadow DOM, so hide it
+  // by adding a style to every root the card sits in (document and each ancestor shadow root).
+  private hideHostScrollbars() {
+    let root: Node = this.getRootNode();
+    for (let i = 0; i < 12 && root; i++) {
+      const r = root as Document | ShadowRoot;
+      if (!r.querySelector?.("style[data-flatwhite-scroll]")) {
+        const st = document.createElement("style");
+        st.dataset.flatwhiteScroll = "";
+        st.textContent =
+          "*{scrollbar-width:none!important;-ms-overflow-style:none}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}";
+        (r instanceof Document ? r.head : r).append(st);
+      }
+      root = (root as ShadowRoot).host?.getRootNode();
+    }
+  }
   connectedCallback() {
+    this.hideHostScrollbars();
     this.build();
     this.update();
     document.addEventListener("visibilitychange", this.onVisible);
