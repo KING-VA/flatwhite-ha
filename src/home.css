@@ -11,7 +11,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .home {
   position: relative;
   isolation: isolate;
-  min-height: calc(100dvh - 56px);
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 28px;
@@ -143,7 +143,7 @@ flatwhite-coffee-card, .media-card { min-height: 380px; }
   .bento:not(.room-page) > flatwhite-network-card { grid-column: 1 / -1; }
 }
 .bento.room-page > * { grid-column: span 6; }
-.bento.room-page > .lights-section, .bento.room-page > .glances, .bento.room-page > .empty-room, .bento.room-page > :only-child { grid-column: 1 / -1; }
+.bento.room-page > .lights-section, .bento.room-page > .glances, .bento.room-page > .empty-room, .bento.room-page > flatwhite-camera-card, .bento.room-page > :only-child { grid-column: 1 / -1; }
 .bento.room-page > .lights-section { order: 9; }
 
 /* ---------- Listening ---------- */
@@ -300,6 +300,7 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .compact .weather-description { display: none; }
 .compact .bento { gap: 10px; }
 .compact .bento > *, .compact .bento.room-page > * { grid-column: span 6; }
+.compact .bento.room-page > flatwhite-camera-card { grid-column: 1 / -1; }
 .compact .bento > flatwhite-weather-card, .compact .bento > flatwhite-camera-card, .compact .bento > .rooms-card,
 .compact .bento > flatwhite-network-card, .compact .bento > .lights-section, .compact .bento > .glances { grid-column: 1 / -1; }
 .compact .bento:not(.room-page):has(> flatwhite-network-card) > .lights-section { grid-column: 1 / -1; }
@@ -516,7 +517,10 @@ input[type=range] { touch-action: pan-y; -webkit-tap-highlight-color: transparen
 }
 
 /* ---------- Tighter top (mobile mode) ---------- */
-.home.compact { padding: 10px 12px 12px; gap: 8px; min-height: 0; }
+.home.compact { padding: 10px 12px 12px; gap: 8px; min-height: 100dvh; display: flex; flex-direction: column; }
+.compact .rail { align-self: flex-end; }
+.compact main { flex: 1 1 auto; }
+.compact main > .dock { margin-top: auto; }
 .compact .rail { padding: 4px; gap: 6px; }
 .compact .theme-button { width: 34px; height: 34px; }
 .compact .swatch { width: 26px; height: 26px; }

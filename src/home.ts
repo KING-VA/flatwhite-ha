@@ -578,6 +578,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       bento.append(this.weatherCard);
     }
     this.nodes.weather.hidden = !!this.weatherCard;
+    this.weatherKey = "";
     this.roomRows = [];
     if (home && (this.config.rooms || []).length)
       bento.append(this.buildRooms());
@@ -702,7 +703,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       this.push(this.tesla);
       bento.append(this.tesla);
     }
-    {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh,scale:this.config.camera_scale});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
+    {const cams=(this.config.cameras||[]).filter(c=>home||(c.room||this.place('cameras'))===this.room);if(cams.length){this.cameraCard=new FlatwhiteCameraCard();if(!home)this.cameraCard.setAttribute('room','');this.cameraCard.setConfig({cameras:cams,refresh:this.config.camera_refresh,scale:this.config.camera_scale});if(this.data)this.cameraCard.hass=this.data;bento.append(this.cameraCard);}}
     if ((home || this.room === this.place("slideshow")) && this.config.slideshow?.album) {
       try {
         this.slideCard = new FlatwhiteSlideshowCard();
@@ -1800,6 +1801,7 @@ export class FlatwhiteHomeCard extends HTMLElement {
       );
     }
     (this.nodes.weather as HTMLButtonElement).disabled = !weather;
+    if (!this.weatherCard) this.nodes.weather.hidden = !weather;
     for (const tile of this.lightTiles) {
       const e = this.entity(tile.config.entity);
       const online = connected(this.data) && validState(e?.state);

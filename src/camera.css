@@ -62,3 +62,9 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
   :host([compact]) .grid { grid-auto-columns: calc((100% - 15px) / 4); gap: 5px; }
   :host([compact]) .tile { aspect-ratio: 16 / 9; border-radius: 10px; }
 }
+/* Room pages: tiles twice the size of the overview's. */
+:host([room]) .grid { grid-auto-columns: minmax(440px, 1fr); }
+:host([room][compact]) .grid { grid-auto-columns: minmax(248px, 1fr); }
+@media (orientation: landscape) and (max-height: 900px) {
+  :host([room][compact]) .grid { grid-auto-columns: calc((100% - 5px) / 2); }
+}
