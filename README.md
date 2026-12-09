@@ -52,7 +52,7 @@
 - **Dishwasher** (Home Connect): progress ring, finish time, programs and options.
 - **Tesla** (Tesla Fleet): battery arc, range, lock, climate, sentry, frunk. While the car sleeps it shows the last known values instead of "unknown".
 - **Robot vacuum** (Dreame / Mova): live map where you **tap rooms to clean just those**, plus suction, water and route. With several vacuums, swipe the card to switch.
-- **Photo slideshow**: cross-fading photos from an Immich album (`slideshow.album`; tap to skip).
+- **Photo slideshow**: cross-fading photos from an Immich album (`slideshow.album`; tap to open the album in the HA media browser).
 - **3D printer** (Bambu Lab): live camera while printing, progress and layers, temperatures and AMS filament colours.
 
 **Network**

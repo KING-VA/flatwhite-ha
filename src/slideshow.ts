@@ -6,7 +6,7 @@ import glass from './glass.css' with { type: 'text' };
  * Photo slideshow from Home Assistant's Immich integration (its media source).
  * `album` is the album's name as shown in Immich, or a full media-source id
  * (`media-source://immich/<entry>|albums|<album id>`). Pictures cross-fade every `interval` seconds;
- * tap to skip. Nothing runs while the card is off screen or the tab is hidden.
+ * tap to open the album in Home Assistant's media browser. Nothing runs while the card is off screen or the tab is hidden.
  */
 export interface SlideshowConfig { type?: string; album: string; interval?: number; title?: string; shuffle?: boolean; max?: number; }
 
@@ -28,6 +28,7 @@ export class FlatwhiteSlideshowCard extends HTMLElement {
   private watcher?: IntersectionObserver;
   private onScreen = true;
   private busy = false;
+  private albumId = '';
 
   static get observedAttributes() { return ['appearance']; }
   attributeChangedCallback() { this.applyAppearance(); }
@@ -75,8 +76,8 @@ export class FlatwhiteSlideshowCard extends HTMLElement {
     const card = el('article', 'show light');
     const stage = el('button', 'stage');
     stage.type = 'button';
-    stage.setAttribute('aria-label', 'Next photo');
-    stage.addEventListener('click', () => void this.next());
+    stage.setAttribute('aria-label', 'Open photos in media browser');
+    stage.addEventListener('click', () => this.open());
     this.imgs = [el('img'), el('img')];
     for (const i of this.imgs) { i.alt = ''; i.decoding = 'async'; stage.append(i); }
     const note = el('div', 'note');
@@ -115,6 +116,7 @@ export class FlatwhiteSlideshowCard extends HTMLElement {
       if (!found) throw new Error(`Immich album “${this.config.album}” not found`);
       id = found.media_content_id;
     }
+    this.albumId = id;
     const album = await this.browse(id);
     let photos = (album.children || []).filter((c) => !c.can_expand && (c.media_class === 'image' || c.media_content_type?.startsWith('image')));
     if (!photos.length) throw new Error('No photos in that album');
@@ -122,6 +124,13 @@ export class FlatwhiteSlideshowCard extends HTMLElement {
     const ids = photos.map((p) => p.media_content_id);
     if (this.config.shuffle !== false) for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     return ids;
+  }
+
+  /** Open Home Assistant's media browser on the Immich album (or the Immich root until it is known). */
+  private open() {
+    const id = this.albumId || (this.config.album.startsWith('media-source://') ? this.config.album : 'media-source://immich');
+    history.pushState(null, '', `/media-browser/browser/${encodeURIComponent(`app,${id}`)}`);
+    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
   }
 
   private async start() {
