@@ -365,12 +365,14 @@ export class FlatwhiteHomeCard extends HTMLElement {
     return { columns: 36, rows: 14 };
   }
   private dark() {
-    return (
-      this.prefs.appearance === "dark" ||
-      (this.prefs.appearance !== "light" &&
-        (this.data?.themes?.darkMode ??
-          matchMedia("(prefers-color-scheme:dark)").matches))
-    );
+    if (this.prefs.appearance === "dark") return true;
+    if (this.prefs.appearance === "light") return false;
+    // Auto: follow daylight. Home Assistant's sun entity if present, otherwise roughly the clock (7am-7pm is day).
+    const sun = this.data?.states?.["sun.sun"]?.state;
+    if (sun === "below_horizon") return true;
+    if (sun === "above_horizon") return false;
+    const h = new Date().getHours();
+    return h < 7 || h >= 19;
   }
   /** The room pill: each edge is its own spring (Apple's damping + response), so the leading edge
    * runs ahead and the pill stretches toward the room you tapped, then settles. State outlives the
@@ -492,12 +494,13 @@ export class FlatwhiteHomeCard extends HTMLElement {
       "Change appearance",
       "mdi:theme-light-dark",
       () => {
+        // Cycle light -> dark -> auto (follows daylight) -> light.
         const next =
-          this.prefs.appearance === "dark"
-            ? "light"
-            : this.dark()
-              ? "light"
-              : "dark";
+          this.prefs.appearance === "light"
+            ? "dark"
+            : this.prefs.appearance === "dark"
+              ? "auto"
+              : "light";
         const apply = () => {
           this.prefs.appearance = next;
           savePrefs("flatwhite-home", this.prefs);
@@ -1679,13 +1682,25 @@ export class FlatwhiteHomeCard extends HTMLElement {
         c.forEach((v, i) => sky.style.setProperty(`--c${(i + 1) % 5}`, v));
       }
     }
-    this.nodes.theme.setAttribute(
-      "aria-label",
-      dark ? "Switch to light mode" : "Switch to dark mode",
-    );
-    this.nodes.theme.title = dark
-      ? "Switch to light mode"
-      : "Switch to dark mode";
+    const mode =
+      this.prefs.appearance === "light" || this.prefs.appearance === "dark"
+        ? this.prefs.appearance
+        : "auto";
+    const nextMode = mode === "light" ? "dark" : mode === "dark" ? "auto" : "light";
+    const themeLabel = `Appearance: ${mode}. Switch to ${nextMode}`;
+    this.nodes.theme.setAttribute("aria-label", themeLabel);
+    this.nodes.theme.title = themeLabel;
+    this.nodes.theme.classList.toggle("on", mode === "auto");
+    this.nodes.theme
+      .querySelector("ha-icon")
+      ?.setAttribute(
+        "icon",
+        mode === "auto"
+          ? "mdi:theme-light-dark"
+          : mode === "dark"
+            ? "mdi:weather-night"
+            : "mdi:white-balance-sunny",
+      );
     if (this.tesla) {
       this.attr(this.tesla, "appearance", dark ? "dark" : "light");
       this.push(this.tesla);
